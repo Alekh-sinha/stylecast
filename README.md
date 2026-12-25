@@ -26,7 +26,8 @@ Start a new Claude Code session, then ask for a video, for example:
 > Make a 3 minute video explaining database indexing for backend engineers, in the style of reference.mp4.
 
 The first run downloads the Python packages, voice and speech models and a headless browser
-(under 1 GB in total), so it is slow. See [what it downloads and sends](plugins/stylecast/README.md#what-it-downloads-and-sends).
+(under 1 GB in total), so it is slow. If the `stylecast` server fails to
+connect that first time, start Claude Code once with `MCP_TIMEOUT=300000 claude` so the download can finish. See [what it downloads and sends](plugins/stylecast/README.md#what-it-downloads-and-sends).
 
 How it works, the animation library, costs and limits: [plugin README](plugins/stylecast/README.md).
 
