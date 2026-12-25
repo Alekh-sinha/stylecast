@@ -1,0 +1,57 @@
+{
+ "description": "Code types itself into an editor, then line ranges light up one per cue with a note beside them; use to explain a function or config (up to about 30 lines).",
+ "params": {
+  "title": "headline, *accent* allowed",
+  "file": "file name",
+  "code": "source as one string with newlines, or a list of lines; keep lines under 60 characters",
+  "steps": "1-6 of {lines: [first,last] 1-based, note, label?} (cued)"
+ },
+ "example": {
+  "params": {
+   "title": "Retrieval in *ten lines*",
+   "file": "retrieve.py",
+   "code": "def retrieve(query, k=5):\n    vec = embed(query)\n    hits = index.search(vec, limit=30)\n    hits = [h for h in hits if h.current]\n    ranked = reranker.sort(query, hits)\n    best = ranked[:k]\n    if not best or best[0].score < 0.3:\n        return []  # better to say \"I don't know\"\n    log.info(\"sources\", ids=[h.id for h in best])\n    return best",
+   "steps": [
+    {
+     "lines": [
+      2,
+      3
+     ],
+     "label": "Search wide",
+     "note": "Embed once, fetch far more than you need"
+    },
+    {
+     "lines": [
+      4,
+      6
+     ],
+     "label": "Narrow down",
+     "note": "Drop stale hits, rerank, keep the top k"
+    },
+    {
+     "lines": [
+      7,
+      8
+     ],
+     "label": "Refuse",
+     "note": "A weak match is worse than no match"
+    },
+    {
+     "lines": [
+      9,
+      9
+     ],
+     "label": "Log it",
+     "note": "Source ids make bad answers traceable"
+    }
+   ]
+  },
+  "seconds": 11.0,
+  "times": [
+   3.0,
+   5.0,
+   7.0,
+   9.0
+  ]
+ }
+}

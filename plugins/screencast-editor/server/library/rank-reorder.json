@@ -1,0 +1,57 @@
+{
+ "description": "A ranked list gets new scores and its rows fly into their new order, marking the top k; use for reranking, score fusion or reprioritising (3-8 items).",
+ "params": {
+  "title": "headline, *accent* allowed",
+  "items": "3-8 of {label, score, new_score, note?} in the original order",
+  "before_label": "name of the first ranking",
+  "after_label": "name of the new ranking",
+  "top": "how many make the cut",
+  "cues": "1 new scores appear, 2 rows reorder, 3 cut line"
+ },
+ "example": {
+  "params": {
+   "title": "The reranker changes *who wins*",
+   "before_label": "Vector search order",
+   "after_label": "Reranked order",
+   "top": 3,
+   "items": [
+    {
+     "label": "Pricing overview",
+     "score": 0.83,
+     "new_score": 0.41
+    },
+    {
+     "label": "Old refund policy (2022)",
+     "score": 0.81,
+     "new_score": 0.22
+    },
+    {
+     "label": "Shipping times",
+     "score": 0.78,
+     "new_score": 0.18
+    },
+    {
+     "label": "Refund policy (2025)",
+     "score": 0.74,
+     "new_score": 0.96
+    },
+    {
+     "label": "Digital goods exceptions",
+     "score": 0.7,
+     "new_score": 0.79
+    },
+    {
+     "label": "Enterprise terms",
+     "score": 0.66,
+     "new_score": 0.64
+    }
+   ]
+  },
+  "seconds": 9.0,
+  "times": [
+   2.0,
+   4.0,
+   6.5
+  ]
+ }
+}

@@ -1,0 +1,33 @@
+<style>body{margin:0}#s{position:absolute;inset:0;overflow:hidden;font-family:Poppins;color:#fff;background:#0b0720}.a{position:absolute;box-sizing:border-box;text-align:center}.hi{background:linear-gradient(95deg,#a78bfa,#f472b6 55%,#fb923c);-webkit-background-clip:text;color:transparent}</style>
+<div id="s"></div>
+<script>
+const S=document.getElementById('s'),P=PARAMS,N=DUR||8,C=P.colors||['#8b5cf6','#ec4899','#22d3ee','#f59e0b','#34d399'];
+const el=(css,html='',par=S)=>{const d=document.createElement('div');d.className='a';d.style.cssText=css;d.innerHTML=html;par.appendChild(d);return d};
+const rich=s=>esc(s).replace(/\*([^*]+)\*/g,'<span class="hi">$1</span>');
+const fit=(e,size,w,h)=>{e.style.width=w+'px';e.style.fontSize=size+'px';while(size>16&&(e.scrollWidth>w+1||e.offsetHeight>h))e.style.fontSize=--size+'px';if(e.scrollWidth>w+1)e.style.overflowWrap='anywhere'};
+const G=['#4c1d9588','#83184355','#0e749055'].map(c=>el(`left:0;top:0;width:900px;height:900px;border-radius:50%;background:radial-gradient(${c},transparent 65%)`));
+const far=el('left:0;top:0;width:4000px;height:720px;background-image:linear-gradient(90deg,#ffffff14 2px,transparent 2px);background-size:160px 100%');
+fit(el('left:60px;top:26px;font-weight:700;line-height:1.2',rich(P.title||'')),40,1160,100);
+const L=P.stages||[],n=L.length,D=390,W=300,Y=350;
+const world=el('left:0;top:0;width:1px;height:1px;transform-origin:0 0');
+const svg=el('left:-600px;top:0',`<svg width="${n*D+1200}" height="720"></svg>`,world).firstChild;
+const nodes=L.map((l,i)=>{const c=C[i%C.length],x=i*D-W/2;
+const d=el(`left:${x}px;top:${Y-118}px;width:${W}px;height:236px;border-radius:24px;background:linear-gradient(160deg,#2c2452,#171130);border:3px solid ${c};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px`,`<div style="width:66px;height:66px;border-radius:33px;background:${c};font-size:31px;font-weight:700;line-height:66px">${i+1}</div>`,world);
+const h=el('position:static;font-weight:700;line-height:1.15',esc(l.label),d);fit(h,40,W-28,100);
+const det=el(`left:${i*D-175}px;top:${Y+150}px;line-height:1.4;color:#e4deff`,esc(l.detail||''),world);fit(det,28,350,116);
+const out=l.out?el(`left:${i*D+D/2-70}px;top:${Y-156}px;font-weight:600;color:${c}`,esc(l.out),world):null;if(out)fit(out,21,140,34);return{d,det,out,c}});
+const dots=L.map((l,i)=>el(`left:${640-(n-1)*22+i*44-9}px;top:136px;width:18px;height:18px;border-radius:9px`));
+window.draw=t=>{G.forEach((g,i)=>g.style.transform=`translate(${[-300,700,200][i]+Math.sin(t*.8+i*2)*170}px,${[-350,-200,250][i]+Math.cos(t*.6+i)*120}px)`);
+const times=L.map((_,i)=>TIMES[i]??(.4+i*(N*.75)/n));let cur=0;times.forEach((s,i)=>{if(t>=s)cur=i});
+let cx=0;times.forEach((s,i)=>{if(i)cx+=D*tween(t,s-.15,.9,ease.inOut)});
+const fz=Math.min(1,1180/((n-1)*D+W)),outT=Math.max(times[n-1]+1.4,N-1.6),z=fz>=.55?tween(t,outT,1,ease.inOut):0;
+const scale=lerp(1+.03*Math.sin(t*.9),fz,z),fx=lerp(cx,(n-1)*D/2,z),ax=lerp(400,640,z);
+world.style.transform=`translate(${ax-fx*scale}px,${Y*(1-scale)}px) scale(${scale})`;far.style.transform=`translateX(${-((fx*.35+t*12)%160)}px)`;
+const end=(n-1)*D;let s=`<g transform="translate(600,0)"><line x1="-600" y1="${Y}" x2="${end+200}" y2="${Y}" stroke="#ffffff22" stroke-width="30" stroke-linecap="round"/><line x1="-600" y1="${Y}" x2="${end+200}" y2="${Y}" stroke="#a78bfa" stroke-width="4" stroke-dasharray="14 18" stroke-dashoffset="${-t*90}"/>`;
+for(let x=-520+(t*230)%130;x<end+200;x+=130){const seg=Math.round(x/D);s+=`<rect x="${x-13}" y="${Y-13}" width="26" height="26" rx="7" fill="${C[Math.max(0,Math.min(n-1,Math.floor(x/D)+1))%C.length]}" transform="rotate(${t*90+seg*20} ${x} ${Y})"/>`}
+svg.innerHTML=s+'</g>';
+nodes.forEach((m,i)=>{const on=i==cur,seen=t>=times[i],q=tween(t,times[i],.5,ease.back);
+m.d.style.filter=on||z>.5?'none':'brightness(.65)';m.d.style.transform=`translateY(${Math.sin(t*1.7+i)*4}px) scale(${on&&seen?1+.08*q*(1-z):1})`;m.d.style.boxShadow=on&&seen?`0 0 ${40+14*Math.sin(t*4)}px ${m.c}`:'none';
+m.det.style.opacity=(seen?(on?q:.4):.15)*(1-z);m.det.style.transform=`translateY(${seen?(1-q)*24:0}px)`;if(m.out)m.out.style.opacity=(seen?1:.3)*(1-z)});
+dots.forEach((d,i)=>{d.style.background=t>=times[i]?C[i%C.length]:'#ffffff30';d.style.transform=`scale(${i==cur?1.3+.15*Math.sin(t*5):1})`})};
+</script>

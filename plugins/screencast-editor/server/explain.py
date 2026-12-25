@@ -1,0 +1,517 @@
+"""Animated explainer videos: a storyboard of typed scenes, drawn in a headless browser."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import math
+import random
+import shutil
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+import imageio_ffmpeg
+import latex2mathml.converter
+import numpy as np
+import soundfile as sf
+
+import align
+import library
+import media
+import voice
+from plan import FPS, LEAD, TAIL, captions_for, project_dir
+
+STAGE = Path(__file__).parent / "stage"
+WIDTH, HEIGHT, SCALE = 1280, 720, 1.5  # drawn at 720p layout, captured at 1920x1080
+THEMES = ["violet", "blue", "green", "pink", "amber", "dark"]
+WORKERS = 3
+
+# What each visual needs, and the list whose entries appear one by one with the voice.
+VISUALS = {
+    "title": ([], None), "statement": ([], "lines"), "cards": (["items"], "items"),
+    "flow": ([], "steps"), "compare": (["columns"], "columns"), "table": (["headers", "rows"], "rows"),
+    "formula": (["latex"], "latex"), "vectors": (["vectors"], "vectors"), "graph": (["nodes", "edges"], None),
+    "tree": (["root"], None), "hnsw": ([], None), "chunks": (["text", "chunk_size"], None),
+    "code": (["code"], None), "bars": (["items"], "items"), "checklist": (["rows"], "rows"),
+    # Hand-written or library animation: each cue becomes a time the code can use.
+    "animation": (["name"], None), "custom": (["code"], None),
+}
+CODED = ("animation", "custom")
+
+
+# ---------- content that is computed rather than typed, so the numbers on screen are true ----------
+
+def recursive_split(text: str, size: int, overlap: int, separators: list[str]) -> list[dict]:
+    """Recursive character splitting: break on the coarsest separator, recurse into pieces that
+    are still too long, then merge neighbours back up to `size`, carrying up to `overlap`."""
+    def atoms(piece: str, seps: list[str]) -> list[str]:
+        if len(piece) <= size:
+            return [piece]
+        for i, sep in enumerate(seps):
+            if sep and sep in piece:
+                parts = piece.split(sep)
+                parts = [p + sep for p in parts[:-1]] + parts[-1:]
+                return [a for p in parts if p for a in atoms(p, seps[i + 1:])]
+        return [piece[i:i + size] for i in range(0, len(piece), size)]
+
+    chunks, current, carried = [], [], 0
+
+    def close() -> None:
+        joined = "".join(current).strip()
+        if joined:
+            chunks.append({"text": joined, "overlap": min(len("".join(current[:carried]).strip()), len(joined))})
+
+    for atom in atoms(text, separators):
+        if current and len(("".join(current) + atom).rstrip()) > size:
+            close()
+            tail: list[str] = []
+            for old in reversed(current):
+                if len(old) + sum(map(len, tail)) > overlap or sum(map(len, tail)) + len(old) + len(atom) > size:
+                    break
+                tail.insert(0, old)
+            current, carried = tail, len(tail)
+        current.append(atom)
+    if len(current) > carried:
+        close()
+    return chunks
+
+
+def vector_scores(vectors: list[dict]) -> list[dict]:
+    def xy(v):
+        a = math.radians(v["angle"])
+        return v["length"] * math.cos(a), v["length"] * math.sin(a)
+
+    qx, qy = xy(vectors[0])
+    out = []
+    for v in vectors[1:]:
+        x, y = xy(v)
+        gap = abs(v["angle"] - vectors[0]["angle"])
+        out.append({"label": v["label"], "angle": round(gap), "cosine": f"{math.cos(math.radians(gap)):.2f}",
+                    "dot": f"{qx * x + qy * y:.2f}", "l2": f"{math.hypot(qx - x, qy - y):.2f}"})
+    return out
+
+
+def hnsw(seed: int = 7, count: int = 46) -> dict:
+    """A small layered graph and the path a real greedy search takes through it."""
+    rng = random.Random(seed)
+    points: list[list[float]] = []
+    while len(points) < count:
+        p = [rng.random(), rng.random()]
+        if all(math.dist(p, q) > 0.08 for q in points):
+            points.append(p)
+    order = sorted(range(count), key=lambda i: points[i][0])
+    layers = [list(range(count)), sorted(order[::3]), sorted(order[::9])]
+    edges = []
+    for ids in layers:
+        links = set()
+        for i in ids:
+            near = sorted((j for j in ids if j != i), key=lambda j: math.dist(points[i], points[j]))[:3]
+            links |= {tuple(sorted((i, j))) for j in near}
+        ordered = sorted(ids, key=lambda i: points[i][0])
+        if len(ids) < count:  # sparse upper layers also get their long jumps
+            links |= {tuple(sorted(pair)) for pair in zip(ordered, ordered[1:])}
+        edges.append(sorted(links))
+    query = [0.86, 0.45]
+    here, path, compared = layers[-1][0], [[2, layers[-1][0]]], {layers[-1][0]}
+    for layer in (2, 1, 0):
+        if path[-1][0] != layer:
+            path.append([layer, here])
+        while True:
+            near = [b if a == here else a for a, b in edges[layer] if here in (a, b)]
+            compared.update(near)
+            best = min(near, key=lambda i: math.dist(points[i], query), default=here)
+            if math.dist(points[best], query) >= math.dist(points[here], query):
+                break
+            here = best
+            path.append([layer, here])
+    return {"points": points, "layers": layers, "edges": edges, "query": query, "path": path,
+            "compared": len(compared)}
+
+
+# ---------- storyboard ----------
+
+def _cue(phrase: str, narration: str, heard: list[dict], spoken: float) -> float:
+    """The moment `phrase` is said, on the scene's clock."""
+    words = [align.normal(w) for w in narration.split()]
+    wanted = [align.normal(w) for w in phrase.split()]
+    for i in range(len(words) - len(wanted) + 1):
+        if words[i:i + len(wanted)] == wanted:
+            local = [{**h, "start": LEAD + h["start"]} for h in heard]
+            return align.word_starts(narration, local, LEAD, LEAD + spoken)[i]
+    raise ValueError(f"cue {phrase!r} is not a phrase in the narration")
+
+
+def _entries(scene: dict) -> list:
+    """The things that appear one at a time, in order."""
+    visual = scene["visual"]
+    if visual in CODED:
+        return list(scene.get("cues") or [])
+    if visual == "flow":
+        rows = scene.get("rows") or [{"steps": scene.get("steps", [])}]
+        return [s for row in rows for s in row["steps"]]
+    key = VISUALS[visual][1]
+    entries = list(scene.get(key) or []) if key else []
+    if visual == "vectors":
+        entries = entries[1:]
+    if visual == "statement" and not entries:
+        entries = [scene.get("headline")]
+    return entries + list(scene.get("notes") or [])
+
+
+def _build_scene(number: int, raw: dict, heard: list[dict], spoken: float, seconds: float) -> dict:
+    sid = f"s{number:02d}"
+    scene = dict(raw)
+    visual = scene.get("visual")
+    if visual not in VISUALS:
+        raise ValueError(f"{sid}: visual must be one of {sorted(VISUALS)}")
+    missing = [k for k in VISUALS[visual][0] if not scene.get(k)]
+    if visual == "flow" and not (scene.get("steps") or scene.get("rows")):
+        missing = ["steps or rows"]
+    if visual not in ("statement", *CODED) and not scene.get("headline"):
+        missing.append("headline")
+    if visual == "statement" and not (scene.get("lines") or scene.get("headline")):
+        missing.append("lines")
+    if missing:
+        raise ValueError(f"{sid} ({visual}) is missing {', '.join(missing)}")
+    narration = (scene.get("narration") or "").strip()
+
+    # Entry times: an explicit "cue" wins; the rest are spread evenly between their neighbours.
+    cues = scene.get("cues") or []
+    count = len(_entries(scene))
+    if len(cues) > count:
+        raise ValueError(f"{sid}: {len(cues)} cues for {count} appearing things")
+    given = [None] * count
+    for i, phrase in enumerate(cues):
+        if phrase:
+            given[i] = max(0.2, _cue(phrase, narration, heard, spoken) - 0.15)
+    end = max(1.0, seconds * 0.72)
+    times = []
+    for i in range(count):
+        if given[i] is not None:
+            times.append(given[i])
+            continue
+        j = next((k for k in range(i + 1, count) if given[k] is not None), None)
+        start = times[-1] if times else 0.0
+        stop, gaps = (given[j], j - i + 1) if j is not None else (end, count - i)
+        times.append(0.45 if not times else start + max(0.0, stop - start) / max(1, gaps))
+    latest = max(0.45, seconds - 1.8)  # everything has appeared before the scene leaves
+    scene["times"] = [round(min(t, latest), 2) for t in times]
+    if times:
+        scene["times"][0] = min(scene["times"][0], 1.0)  # never open on an empty screen
+
+    lit = scene.get("highlight_cue")
+    hops = len(scene.get("path") or scene.get("highlight") or scene.get("highlight_lines") or [])
+    at = _cue(lit, narration, heard, spoken) if lit else seconds * 0.45
+    scene["highlightAt"] = round(max(0.5, min(at, seconds - 0.9 * hops - 0.8)), 2)
+    scene["takeawayAt"] = round(min(seconds - 1.2, max(seconds * 0.7, (times[-1] + 0.6) if times else 0)), 2)
+    if visual == "animation":
+        entry = library.load(scene["name"])
+        scene["code"] = entry["code"]
+        # Only what the storyboard gives: example values would leak placeholder text into the video.
+        scene["params"] = dict(scene.get("params") or {})
+        if not scene["params"]:
+            raise ValueError(f"{sid}: animation {scene['name']!r} needs params; see get_animation")
+    if visual in CODED:
+        library.check_code(scene["code"])
+    if visual == "formula":
+        latex = scene["latex"] if isinstance(scene["latex"], list) else [scene["latex"]]
+        scene["mathml"] = [latex2mathml.converter.convert(x, display="block") for x in latex]
+    if visual == "vectors":
+        scene["scores"] = vector_scores(scene["vectors"])
+        scene["noteOffset"] = len(scene["vectors"]) - 1
+    if visual == "hnsw":
+        scene["hnsw"] = hnsw(int(scene.get("seed", 7)))
+    if visual == "chunks":
+        size, overlap = int(scene["chunk_size"]), int(scene.get("overlap", 0))
+        if not 20 <= size or not 0 <= overlap < size:
+            raise ValueError(f"{sid}: need chunk_size >= 20 and 0 <= overlap < chunk_size")
+        scene["chunks"] = recursive_split(scene["text"], size, overlap,
+                                          scene.get("separators") or ["\n\n", "\n", ". ", " "])
+    if visual == "graph":
+        known = {n["id"] for n in scene["nodes"]}
+        bad = [e for e in scene["edges"] if e[0] not in known or e[1] not in known]
+        if bad:
+            raise ValueError(f"{sid}: edges name unknown nodes: {bad}")
+        scene["edges"] = [list(e) + [""] * (3 - len(e)) for e in scene["edges"]]
+    return scene
+
+
+def build(video: str, scenes: list[dict], voice_name: str, voice_speed: float, music: bool) -> dict:
+    """Narrate every scene, work out all timings and check that each layout fits."""
+    if voice_name not in voice.voices():
+        raise ValueError(f"voice must be one of {voice.voices()}")
+    if not scenes:
+        raise ValueError("The storyboard has no scenes")
+    out_dir = project_dir(video)
+    timeline, t, warnings = [], 0.0, []
+    theme = "violet"
+    for number, raw in enumerate(scenes, 1):
+        text = (raw.get("narration") or "").strip()
+        wav, spoken = (None, 0.0)
+        if text:
+            wav, spoken = voice.speak(text, voice_name, voice_speed, out_dir / "voice")
+        seconds = max(spoken + LEAD + TAIL if text else 0.0, float(raw.get("min_seconds", 3.0)))
+        frames = math.ceil(seconds * FPS)
+        seconds = frames / FPS
+        heard = voice.words(wav) if wav else []
+        page = _build_scene(number, raw, heard, spoken, seconds)
+        theme = raw.get("theme") or ("dark" if raw["visual"] == "title" else theme)
+        if theme not in THEMES:
+            raise ValueError(f"s{number:02d}: theme must be one of {THEMES}")
+        page.update(theme=theme, seconds=round(seconds, 3),
+                    captions=captions_for(text, heard, LEAD, spoken) if text else [])
+        if theme == "dark" and raw["visual"] != "title":
+            theme = "violet"
+        timeline.append({
+            "id": f"s{number:02d}", "kind": "explainer", "visual": raw["visual"],
+            "label": raw.get("headline") or raw.get("name") or " ".join(raw.get("lines", []))[:60],
+            "narration": text, "wav": str(wav) if wav else None, "start": round(t, 3),
+            "seconds": round(seconds, 3), "frames": frames, "captions": page["captions"], "page": page,
+        })
+        t += seconds
+
+    for item, scale in zip(timeline, _browser(_measure, timeline, out_dir)):
+        if scale < 0.8:
+            warnings.append(f"{item['id']}: too much on screen; it was shrunk to {scale:.0%}. "
+                            "Use less text or fewer items, or split the scene.")
+        if item["seconds"] > 30:
+            warnings.append(f"{item['id']}: {item['seconds']:.0f}s on one picture; split the scene")
+
+    plan = {"type": "explainer", "video": str(Path(video).resolve()), "width": int(WIDTH * SCALE),
+            "height": int(HEIGHT * SCALE), "voice": voice_name, "voice_speed": voice_speed, "music": music,
+            "seconds": round(t, 2), "scenes": timeline, "input_scenes": scenes, "warnings": warnings}
+    (out_dir / "plan.json").write_text(json.dumps(plan, indent=2))
+    rows = ["# Storyboard", "", f"Length: {t / 60:.1f} minutes. Voice: {voice_name}.", ""]
+    for s in timeline:
+        rows += [f"## {s['id']} · {s['visual']} · {s['start']:.0f}s · {s['label']}", "", s["narration"], ""]
+    (out_dir / "storyboard.md").write_text("\n".join(rows))
+    return plan
+
+
+# ---------- browser ----------
+
+def _page_file(item: dict, out_dir: Path) -> Path:
+    fonts = "".join(
+        f"@font-face{{font-family:Poppins;font-weight:{w};src:url('{(STAGE / 'fonts' / f'Poppins-{n}.ttf').as_uri()}')}}"
+        for n, w in [("Regular", 400), ("Medium", 500), ("SemiBold", 600), ("Bold", 700), ("ExtraBold", 800)])
+    data = json.dumps(item["page"]).replace("</", "<\\/")
+    if "code" in item["page"]:
+        shot = json.dumps({k: v for k, v in item["page"].items() if k != "code"}).replace("</", "<\\/")
+        runtime = (STAGE.parent / "custom" / "runtime.js").read_text()
+        html = (f"<!doctype html><meta charset='utf-8'><style>{fonts}html,body{{margin:0;width:{WIDTH}px;height:{HEIGHT}px;"
+                "overflow:hidden;font-family:Poppins}#cap{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);"
+                "z-index:9999;white-space:nowrap;padding:7px 18px;border-radius:8px;background:rgba(15,12,30,.82);"
+                f"color:#fff;font:500 22px Poppins}}</style><body><div id='cap'></div><script>window.SHOT={shot};"
+                f"window.PREV=window.SHOT.prev||null;</script><script>{runtime}</script>{item['page']['code']}")
+    else:
+        html = (f"<!doctype html><meta charset='utf-8'><style>{fonts}{(STAGE / 'stage.css').read_text()}</style>"
+            f"<body><script>window.SCENE={data};</script><script>{(STAGE / 'stage.js').read_text()}</script>")
+    path = out_dir / "work" / f"{item['id']}.html"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(html)
+    return path
+
+
+def _browser(job, *args):
+    """Run an async browser job on its own thread (the server already has an event loop)."""
+    box: dict = {}
+
+    async def run():
+        from playwright.async_api import async_playwright
+
+        async with async_playwright() as p:
+            try:
+                browser = await p.chromium.launch()
+            except Exception as error:
+                if "Executable doesn't exist" not in str(error):
+                    raise
+                subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], check=True,
+                               stdout=sys.stderr)
+                browser = await p.chromium.launch()
+            try:
+                return await job(browser, *args)
+            finally:
+                await browser.close()
+
+    def target():
+        try:
+            box["value"] = asyncio.run(run())
+        except BaseException as error:
+            box["error"] = error
+
+    thread = threading.Thread(target=target)
+    thread.start()
+    thread.join()
+    if "error" in box:
+        raise box["error"]
+    return box["value"]
+
+
+async def _open(browser, item: dict, out_dir: Path):
+    page = await browser.new_page(viewport={"width": WIDTH, "height": HEIGHT}, device_scale_factor=SCALE)
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    await page.goto(_page_file(item, out_dir).as_uri())
+    await page.evaluate("document.fonts.ready")
+    if errors or not await page.evaluate("typeof window.seek === 'function'"):
+        raise ValueError(f"{item['id']} ({item['visual']}) could not be drawn, check its fields: {errors[:2]}")
+    scale = await page.evaluate("(window.prepare || window.fit)()")
+    return page, scale
+
+
+async def _measure(browser, timeline: list[dict], out_dir: Path) -> list[float]:
+    scales = []
+    for item in timeline:
+        page, scale = await _open(browser, item, out_dir)
+        await page.evaluate("t => window.seek(t)", item["seconds"] - 0.4)
+        scales.append(scale)
+        await page.close()
+    return scales
+
+
+async def _stills(browser, items: list[dict], out_dir: Path) -> list:
+    from io import BytesIO
+
+    from PIL import Image
+
+    shots = []
+    for item in items:
+        page, _ = await _open(browser, item, out_dir)
+        await page.evaluate("t => window.seek(t)", item["seconds"] - 0.4)
+        shots.append(Image.open(BytesIO(await page.screenshot(type="jpeg", quality=85))).resize((640, 360)))
+        await page.close()
+    return shots
+
+
+def preview(plan: dict, first: int, count: int) -> bytes:
+    """One picture of how each chosen scene looks when everything has appeared."""
+    chosen = plan["scenes"][first - 1: first - 1 + count]
+    if not chosen:
+        raise ValueError(f"There are only {len(plan['scenes'])} scenes")
+    shots = _browser(_stills, chosen, project_dir(plan["video"]))
+    return media.sheet(shots, [f"{s['id']} {s['visual']}" for s in chosen], 2, 640)
+
+
+async def _handover(browser, plan: dict, out_dir: Path) -> None:
+    """Give every scene a picture of how the one before it ended, so it can transition out of it."""
+    cycle = ["push", "zoom", "rise"]
+    for i, item in enumerate(plan["scenes"]):
+        if i:
+            before = plan["scenes"][i - 1]
+            page, _ = await _open(browser, before, out_dir)
+            await page.evaluate("t => window.seek(t)", before["seconds"] - 1 / FPS)
+            await page.evaluate("document.getElementById('cap').style.display = 'none'")
+            shot = out_dir / "work" / f"{before['id']}.end.jpg"
+            await page.screenshot(path=str(shot), type="jpeg", quality=92)
+            await page.close()
+            item["page"].update(prev=shot.as_uri(),
+                                transition="circle" if item["visual"] == "title" else cycle[i % len(cycle)])
+
+
+async def _record(browser, plan: dict, out_dir: Path, progress) -> list[Path]:
+    gate, done = asyncio.Semaphore(WORKERS), [0]
+    progress("preparing transitions")
+    await _handover(browser, plan, out_dir)
+
+    async def one(item: dict) -> Path:
+        out = out_dir / "work" / f"{item['id']}.mp4"
+        async with gate:
+            page, _ = await _open(browser, item, out_dir)
+            part = out.with_suffix(".part.mp4")
+            encoder = subprocess.Popen(
+                [imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate",
+                 str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt",
+                 "yuv420p", "-threads", "2", str(part)], stdin=subprocess.PIPE)
+            try:
+                for n in range(item["frames"]):
+                    await page.evaluate("t => window.seek(t)", n / FPS)
+                    shot = await page.screenshot(type="jpeg", quality=92)
+                    await asyncio.to_thread(encoder.stdin.write, shot)
+            finally:
+                encoder.stdin.close()
+                code = await asyncio.to_thread(encoder.wait)
+                await page.close()
+            if code:
+                raise RuntimeError(f"Encoding {item['id']} failed")
+            part.rename(out)
+            done[0] += 1
+            progress(f"scene {done[0]}/{len(plan['scenes'])} drawn")
+        return out
+
+    return await asyncio.gather(*(one(item) for item in plan["scenes"]))
+
+
+# ---------- sound ----------
+
+def music_bed(seconds: float, rate: int = 24000) -> np.ndarray:
+    """A quiet original pad with a soft pulse, generated here so there is nothing to license."""
+    chords = [(220.0, 261.63, 329.63), (174.61, 220.0, 261.63), (130.81, 196.0, 329.63), (196.0, 246.94, 293.66)]
+    bar, total = 4.8, int(seconds * rate)
+    out = np.zeros(total, dtype=np.float32)
+    n = int(bar * rate)
+    t = np.arange(n) / rate
+    envelope = np.minimum(1, np.minimum(t / 0.9, (bar - t) / 0.9))
+    loops = []
+    for chord in chords:
+        pad = sum(np.sin(2 * np.pi * f * t) + 0.35 * np.sin(4 * np.pi * f * 1.003 * t) for f in chord) / 4
+        pluck = np.zeros(n)
+        for k in range(8):
+            at = int(k * 0.6 * rate)
+            length = min(int(0.5 * rate), n - at)
+            x = t[:length]
+            pluck[at:at + length] += np.sin(2 * np.pi * chord[k % 3] * 2 * x) * np.exp(-x * 9) * np.minimum(1, x / 0.008)
+        loops.append(((pad + 0.5 * pluck) * envelope).astype(np.float32))
+    for i in range(math.ceil(total / n)):
+        piece = loops[i % 4][: total - i * n]
+        out[i * n:i * n + len(piece)] = piece
+    fade = min(total, rate * 2)
+    out[:fade] *= np.linspace(0, 1, fade)
+    out[-fade:] *= np.linspace(1, 0, fade)
+    return out
+
+
+def soundtrack(plan: dict, path: Path) -> None:
+    rate = 24000
+    total = int(sum(s["frames"] for s in plan["scenes"]) / FPS * rate)
+    speech = np.zeros(total + rate, dtype=np.float32)
+    for scene in plan["scenes"]:
+        if scene["wav"]:
+            data, got = voice.load(Path(scene["wav"]))
+            if got != rate:
+                raise ValueError(f"Unexpected voice sample rate {got}")
+            at = int((scene["start"] + LEAD) * rate)
+            speech[at:at + len(data)] += data
+    speech = speech[:total]
+    if plan["music"]:
+        # Ducked under the voice, up a little in the pauses.
+        window = int(0.4 * rate)
+        loud = np.convolve(np.abs(speech), np.ones(window) / window, mode="same") if total < 200 * rate else \
+            np.repeat(np.abs(speech[: total // 240 * 240]).reshape(-1, 240).mean(1), 240)
+        loud = np.pad(loud, (0, total - len(loud)))[:total]
+        step = loud[::240]
+        smooth = np.convolve((step > 0.008).astype(np.float32), np.ones(60) / 60, mode="same")
+        gain = np.repeat(0.075 - 0.05 * np.clip(smooth * 1.6, 0, 1), 240)[:total]
+        gain = np.pad(gain, (0, total - len(gain)), mode="edge")
+        speech = speech + music_bed(total / rate, rate) * gain
+    sf.write(path, speech, rate)
+
+
+def render(video: str, plan: dict, progress) -> str:
+    out_dir = project_dir(video)
+    work = out_dir / "work"
+    work.mkdir(exist_ok=True)
+    parts = _browser(_record, plan, out_dir, progress)
+    progress("joining scenes and audio")
+    listing = work / "concat.txt"
+    listing.write_text("".join(f"file '{p.name}'\n" for p in parts))
+    audio = work / "soundtrack.wav"
+    soundtrack(plan, audio)
+    final, part = out_dir / "final.mp4", work / "final.part.mp4"
+    media.ffmpeg("-f", "concat", "-safe", "0", "-i", str(listing), "-i", str(audio),
+                 "-map", "0:v", "-map", "1:a", "-c:v", "copy",
+                 "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
+                 "-movflags", "+faststart", str(part))
+    shutil.move(part, final)
+    return str(final)

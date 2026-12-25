@@ -1,0 +1,32 @@
+{
+ "description": "Chapter opener: a huge gradient number in spinning arcs, kicker, title, subtitle and topic chips that pop in per cue; use to start each section.",
+ "params": {
+  "number": "chapter number or short mark",
+  "kicker": "small section tag",
+  "title": "chapter title, *accent* words allowed",
+  "subtitle": "one line",
+  "chips": "0-6 short topic strings (cued)",
+  "colors": "optional [c1,c2,c3] hex accents"
+ },
+ "example": {
+  "params": {
+   "number": "02",
+   "kicker": "Retrieval",
+   "title": "Why your *chunks* matter",
+   "subtitle": "The split decides what can ever be found",
+   "chips": [
+    "Size",
+    "Overlap",
+    "Boundaries",
+    "Metadata"
+   ]
+  },
+  "seconds": 7.0,
+  "times": [
+   1.4,
+   2.4,
+   3.4,
+   4.4
+  ]
+ }
+}

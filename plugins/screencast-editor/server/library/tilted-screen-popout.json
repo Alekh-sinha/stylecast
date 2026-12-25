@@ -1,0 +1,48 @@
+{
+ "description": "A tilted app screen flies in, then one panel pops forward and fills with details per cue; use to show a UI, a trace viewer or a log with one thing that matters.",
+ "params": {
+  "title": "headline, *accent* allowed",
+  "app": "window name",
+  "nav": "0-6 sidebar strings",
+  "rows": "3-9 table row strings",
+  "focus_row": "index of highlighted row",
+  "popout": "{title, lines: [2-6 strings], badge?} (cue 1 = panel, then one per line)"
+ },
+ "example": {
+  "params": {
+   "title": "Open the *trace* behind a bad answer",
+   "app": "Trace viewer",
+   "nav": [
+    "Traces",
+    "Evals",
+    "Datasets",
+    "Alerts"
+   ],
+   "rows": [
+    "How do I rotate keys?",
+    "Refund window for EU orders",
+    "Reset my password",
+    "Export audit log",
+    "Change billing owner",
+    "Delete a workspace"
+   ],
+   "focus_row": 1,
+   "popout": {
+    "title": "Retrieved context",
+    "lines": [
+     "policy_2022.md \u00b7 score 0.81",
+     "Refunds: 14 days (old rule)",
+     "policy_2025.md was not indexed"
+    ],
+    "badge": "stale source"
+   }
+  },
+  "seconds": 9.0,
+  "times": [
+   2.2,
+   3.4,
+   4.8,
+   6.2
+  ]
+ }
+}

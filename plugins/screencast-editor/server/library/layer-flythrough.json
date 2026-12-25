@@ -1,0 +1,43 @@
+{
+ "description": "A deep 3D stack of app windows flies in and the camera travels through it, lifting one layer per cue with its explanation; use for architecture layers or levels (3-8).",
+ "params": {
+  "title": "headline, *accent* allowed",
+  "layers": "3-8 of {label, detail?}, front first (cued)",
+  "colors": "optional accents"
+ },
+ "example": {
+  "params": {
+   "title": "The layers of a *RAG service*",
+   "layers": [
+    {
+     "label": "Chat UI",
+     "detail": "Streams the answer and shows its sources"
+    },
+    {
+     "label": "API gateway",
+     "detail": "Auth, limits and request ids"
+    },
+    {
+     "label": "Orchestrator",
+     "detail": "Rewrites the query and builds the prompt"
+    },
+    {
+     "label": "Retriever",
+     "detail": "Vector and keyword search, then rerank"
+    },
+    {
+     "label": "Index",
+     "detail": "Chunks, embeddings and metadata"
+    }
+   ]
+  },
+  "seconds": 9.0,
+  "times": [
+   1.3,
+   2.8,
+   4.3,
+   5.8,
+   7.3
+  ]
+ }
+}

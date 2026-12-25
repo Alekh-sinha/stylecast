@@ -1,0 +1,23 @@
+# Videos: recordings, reference videos and rendered output are never part of the plugin
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+*.gif
+*.wav
+*.mp3
+*.m4a
+*:Zone.Identifier
+
+# Working folders the tools write beside a video (<name>_edit/)
+*_edit/
+
+# Local environment
+.venv/
+__pycache__/
+*.pyc
+*.part
+.env
+.claude/
+.DS_Store

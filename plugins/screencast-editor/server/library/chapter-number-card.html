@@ -1,0 +1,28 @@
+<style>body{margin:0}#s{position:absolute;inset:0;overflow:hidden;font-family:Poppins;color:#fff;background:#0b0720}.a{position:absolute;box-sizing:border-box}.hi{background:linear-gradient(95deg,#a78bfa,#f472b6 55%,#fb923c);-webkit-background-clip:text;color:transparent}</style>
+<div id="s"></div>
+<script>
+const S=document.getElementById('s'),P=PARAMS,N=DUR||8,C=P.colors||['#8b5cf6','#ec4899','#22d3ee'];
+const el=(css,html='',par=S)=>{const d=document.createElement('div');d.className='a';d.style.cssText=css;d.innerHTML=html;par.appendChild(d);return d};
+const glow=c=>el(`left:0;top:0;width:900px;height:900px;border-radius:50%;background:radial-gradient(${c},transparent 65%)`);
+const G=[glow('#4c1d9599'),glow('#83184377'),glow('#0e749055')];
+const drift=t=>G.forEach((g,i)=>g.style.transform=`translate(${[-300,700,200][i]+Math.sin(t*.8+i*2)*170}px,${[-350,-200,250][i]+Math.cos(t*.6+i)*120}px)`);
+const rich=s=>esc(s).replace(/\*([^*]+)\*/g,'<span class="hi">$1</span>');
+const box=(x,y,w,h,txt,size,css='',par=S)=>{const b=el(`left:${x}px;top:${y}px;width:${w}px;height:${h}px;display:flex;flex-direction:column;justify-content:center;line-height:1.2;${css}`,'',par),i=document.createElement('div');i.innerHTML=rich(txt);b.appendChild(i);i.style.fontSize=size+'px';const over=()=>i.offsetHeight>b.clientHeight||i.scrollWidth>i.clientWidth;while(size>16&&over())i.style.fontSize=--size+'px';if(over())i.style.overflowWrap='anywhere';return b};
+const grid=el('left:-80px;top:-80px;width:1440px;height:880px;background-image:linear-gradient(#ffffff0c 1px,transparent 1px),linear-gradient(90deg,#ffffff0c 1px,transparent 1px);background-size:80px 80px');
+const ring=el('left:60px;top:90px;width:480px;height:480px',`<svg width="480" height="480" viewBox="-240 -240 480 480" fill="none"><g id="r1"><circle r="222" stroke="${C[0]}" stroke-width="3" stroke-dasharray="260 90 40 90"/></g><g id="r2"><circle r="196" stroke="${C[1]}" stroke-width="10" stroke-dasharray="120 500" stroke-linecap="round"/></g><g id="r3"><circle r="236" stroke="${C[2]}" stroke-width="2" stroke-dasharray="3 16"/></g></svg>`);
+const num=box(90,180,420,300,String(P.number??'01'),230,'text-align:center;font-weight:800;line-height:1.05');
+num.firstChild.style.cssText+=`;white-space:nowrap;background:linear-gradient(120deg,${C[0]},${C[1]} 60%,#fb923c);-webkit-background-clip:text;color:transparent`;
+const kick=box(590,104,620,50,P.kicker||'',26,`font-weight:600;letter-spacing:4px;text-transform:uppercase;color:${C[2]}`);
+const title=box(590,162,640,230,P.title||'',76,'font-weight:800');
+const bar=el(`left:590px;top:404px;height:8px;border-radius:4px;background:linear-gradient(90deg,${C[0]},${C[1]})`);
+const sub=box(590,424,630,84,P.subtitle||'',28,'color:#c9c3e6');
+const chips=P.chips||[],cols=chips.length>4?3:2,cw=(640-(cols-1)*12)/cols;
+const ch=chips.map((c,i)=>box(590+(i%cols)*(cw+12),522+Math.floor(i/cols)*64,cw,54,c,23,`text-align:center;padding:0 10px;border:2px solid ${C[i%3]};border-radius:30px;background:#ffffff10;font-weight:600`));
+window.draw=t=>{drift(t);grid.style.transform=`translate(${-(t*18)%80}px,${-(t*9)%80}px)`;
+const k=tween(t,0,.7,ease.back);ring.style.transform=`scale(${.5+.5*k+Math.sin(t*1.6)*.012})`;
+ring.querySelector('#r1').setAttribute('transform',`rotate(${t*30})`);ring.querySelector('#r2').setAttribute('transform',`rotate(${-t*75})`);ring.querySelector('#r3').setAttribute('transform',`rotate(${t*12})`);
+num.style.transform=`translateY(${(1-tween(t,.05,.6,ease.back))*-90+Math.sin(t*1.4)*7}px)`;num.style.opacity=tween(t,0,.2);
+[[kick,.15],[title,.3],[sub,.7]].forEach(([e,s])=>{const q=tween(t,s,.6);e.style.opacity=q;e.style.transform=`translateX(${(1-q)*90+t*2}px)`});
+bar.style.width=(60+240*tween(t,.6,.8)+320*clamp(t/N))+'px';
+ch.forEach((e,i)=>{const s=TIMES[i]??(1.1+i*Math.min(.9,(N*.6)/chips.length));const q=tween(t,s,.5,ease.back);const live=Math.floor(t*1.3)%Math.max(1,ch.length)==i;e.style.opacity=t<s?.18:1;e.style.transform=`scale(${t<s?.94:.8+.2*q}) translateY(${Math.sin(t*2+i)*3}px)`;e.style.boxShadow=live&&t>s?`0 0 22px ${C[i%3]}`:'none'})};
+</script>

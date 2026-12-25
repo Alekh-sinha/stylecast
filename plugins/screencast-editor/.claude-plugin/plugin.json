@@ -1,0 +1,27 @@
+{
+  "name": "screencast-editor",
+  "version": "0.2.0",
+  "description": "Turn a reference video and a topic into a narrated animated explainer in a similar style, or turn a silent screen recording into a narrated demo.",
+  "license": "MIT",
+  "author": {
+    "name": "Alekh Sinha"
+  },
+  "keywords": [
+    "video",
+    "explainer",
+    "animation",
+    "screencast",
+    "mcp"
+  ],
+  "network": {
+    "hosts": [
+      "pypi.org",
+      "files.pythonhosted.org",
+      "github.com",
+      "release-assets.githubusercontent.com",
+      "huggingface.co",
+      "playwright.download.prss.microsoft.com",
+      "cdn.playwright.dev"
+    ]
+  }
+}

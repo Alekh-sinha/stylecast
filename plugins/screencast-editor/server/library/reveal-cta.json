@@ -1,0 +1,26 @@
+{
+ "description": "A logo or icon assembles from shards, the name and tagline wipe in, then a button gets clicked and the link types; use to introduce a tool or to close with a call to action.",
+ "params": {
+  "name": "product or topic name",
+  "tagline": "one line, *accent* allowed",
+  "button": "call to action text",
+  "url": "optional link or hint",
+  "icon": "bolt|search|brain|shield|check|code|database|layers|target|chat",
+  "colors": "optional accents"
+ },
+ "example": {
+  "params": {
+   "name": "EvalKit",
+   "tagline": "Measure *retrieval* before you tune it",
+   "button": "Run your first eval",
+   "url": "example.org/evalkit",
+   "icon": "target"
+  },
+  "seconds": 7.0,
+  "times": [
+   0.9,
+   2.2,
+   3.4
+  ]
+ }
+}

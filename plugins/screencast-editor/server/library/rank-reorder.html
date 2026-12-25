@@ -1,0 +1,35 @@
+<style>body{margin:0}#s{position:absolute;inset:0;overflow:hidden;font-family:Poppins;color:#fff;background:#0b0720}.a{position:absolute;box-sizing:border-box;white-space:nowrap}.hi{background:linear-gradient(95deg,#a78bfa,#f472b6 55%,#fb923c);-webkit-background-clip:text;color:transparent}</style>
+<div id="s"></div>
+<script>
+const S=document.getElementById('s'),P=PARAMS,N=DUR||8;
+const el=(css,html='',par=S)=>{const d=document.createElement('div');d.className='a';d.style.cssText=css;d.innerHTML=html;par.appendChild(d);return d};
+const rich=s=>esc(s).replace(/\*([^*]+)\*/g,'<span class="hi">$1</span>');
+const fit=(e,size,w)=>{e.style.fontSize=size+'px';while(size>16&&e.scrollWidth>w)e.style.fontSize=--size+'px';e.style.maxWidth=w+'px';e.style.overflow='hidden';e.style.textOverflow='ellipsis'};
+const G=['#4c1d9588','#83184355','#0e749055'].map(c=>el(`left:0;top:0;width:900px;height:900px;border-radius:50%;background:radial-gradient(${c},transparent 65%)`));
+fit(el('left:60px;top:24px;width:1160px;text-align:center;font-weight:700',rich(P.title||'')),40,1160);
+const head=el('left:100px;top:104px;width:640px;font-weight:700;color:#22d3ee;font-size:24px;line-height:36px;overflow:hidden');
+el('left:796px;top:112px;font-size:18px;color:#bdb6dc','old');el('left:1070px;top:112px;font-size:18px;color:#bdb6dc','new');
+const L=(P.items||[]).slice(0,8),n=L.length,K=Math.min(P.top??3,n),rh=Math.min(80,492/Math.max(1,n)),y0=148;
+const order=L.map((_,i)=>i).sort((a,b)=>L[b].new_score-L[a].new_score);
+const max=Math.max(1e-9,...L.map(x=>Math.max(x.score,x.new_score)));
+for(let i=0;i<n;i++)el(`left:36px;top:${y0+i*rh+rh/2-22}px;width:48px;text-align:center;font-size:28px;font-weight:800;color:#8f86c4;line-height:40px`,String(i+1));
+const rows=L.map((x,i)=>{const d=el(`left:100px;top:${y0+i*rh}px;width:1140px;height:${rh-10}px;border-radius:14px;background:#231b45;border:2px solid #ffffff26;overflow:hidden`),mid=(rh-10)/2-2;
+const bar=el('left:0;top:0;height:100%;background:#8b5cf633','',d);
+fit(el(`left:22px;top:${mid-18}px;line-height:36px;font-weight:600`,esc(x.label)+(x.note?` <span style="font-weight:400;color:#bdb6dc">${esc(x.note)}</span>`:''),d),25,600);
+el(`left:696px;top:${mid-18}px;line-height:36px;font-size:24px;color:#bdb6dc`,esc(x.score),d);
+const move=el(`left:810px;top:${mid-18}px;width:110px;text-align:center;line-height:36px;font-size:22px;font-weight:800`,'',d);
+const nw=el(`left:970px;top:${mid-18}px;line-height:36px;font-size:26px;font-weight:800;color:#fbbf24`,'',d);return{d,bar,move,nw,x,i,to:order.indexOf(i)}});
+const cut=el(`left:36px;top:${y0+K*rh-7}px;height:4px;border-radius:2px;background:#34d399;box-shadow:0 0 14px #34d399;z-index:20`),tag=el(`left:1000px;top:${y0+K*rh-20}px;padding:0 14px;border-radius:14px;background:#059669;font-size:17px;font-weight:700;line-height:28px;z-index:30`,esc(`top ${K} kept`));
+const dec=Math.max(0,...L.map(x=>(String(x.new_score).split('.')[1]||'').length));
+window.draw=t=>{G.forEach((g,i)=>g.style.transform=`translate(${[-300,700,200][i]+Math.sin(t*.8+i*2)*170}px,${[-350,-200,250][i]+Math.cos(t*.6+i)*120}px)`);
+const t0=TIMES[0]??N*.2,t1=TIMES[1]??N*.45,t2=TIMES[2]??N*.72;
+head.textContent=t<t1+.5?(P.before_label||'Before'):(P.after_label||'After');head.style.color=t<t1+.5?'#22d3ee':'#fbbf24';
+const scan=Math.floor(t*2.2)%n;
+rows.forEach(r=>{const{d,i,to,x}=r,s=t0+i*.16,q=tween(t,s,.5),m=tween(t,t1+to*.07,1,ease.inOut),a=tween(t,i*.08,.45),arc=Math.sin(m*Math.PI),diff=i-to;
+d.style.opacity=a*(t>t2&&to>=K?.4:1);d.style.transform=`translate(${(1-a)*-90+arc*(diff>0?34:-26)+Math.sin(t*1.6+i)*3}px,${(to-i)*rh*m}px) scale(${1+arc*(diff>0?.035:-.02)+(t>t2&&to<K?.008*Math.sin(t*5-to):0)})`;d.style.zIndex=diff>0&&m<1?10:2;
+r.nw.textContent=t>s?(lerp(0,x.new_score,q)).toFixed(dec):'\u2014';
+r.bar.style.width=1140*lerp(x.score,x.new_score,q)/max*tween(t,i*.08,.8)+'px';
+r.move.textContent=m>.5?(diff>0?`\u25b2 ${diff}`:diff<0?`\u25bc ${-diff}`:'='):'';r.move.style.color=diff>0?'#34d399':diff<0?'#fb7185':'#bdb6dc';
+d.style.borderColor=t>t2&&to<K?'#34d399':(t<t0&&scan==i)?'#22d3ee':m>0&&diff>0?'#fbbf24':'#ffffff26'});
+const c=tween(t,t2,.7);cut.style.width=1204*c+'px';cut.style.opacity=t>t2?1:0;tag.style.opacity=c;tag.style.transform=`translateX(${Math.sin(t*3)*6}px)`};
+</script>

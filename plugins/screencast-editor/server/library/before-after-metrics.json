@@ -1,0 +1,58 @@
+{
+ "description": "A wipe turns the \"before\" state into the \"after\" state while metrics count from old to new values; use to show the effect of a change.",
+ "params": {
+  "title": "headline, *accent* allowed",
+  "before": "{title, lines: [1-5 strings]}",
+  "after": "{title, lines: [1-5 strings]}",
+  "metrics": "1-4 of {label, from, to, unit?, decimals?} (cue 1 = wipe, then one per metric)"
+ },
+ "example": {
+  "params": {
+   "title": "Adding a *reranker*",
+   "before": {
+    "title": "Before",
+    "lines": [
+     "Vector search only",
+     "Top 5 goes straight to the model",
+     "Right chunk often ranked 8th"
+    ]
+   },
+   "after": {
+    "title": "After",
+    "lines": [
+     "Fetch 30 candidates",
+     "Reranker reorders them",
+     "Right chunk lands in the top 3"
+    ]
+   },
+   "metrics": [
+    {
+     "label": "Recall@5",
+     "from": 61,
+     "to": 89,
+     "unit": "%"
+    },
+    {
+     "label": "Wrong answers",
+     "from": 18,
+     "to": 6,
+     "unit": "%"
+    },
+    {
+     "label": "Latency",
+     "from": 0.9,
+     "to": 1.2,
+     "unit": " s",
+     "decimals": 1
+    }
+   ]
+  },
+  "seconds": 9.0,
+  "times": [
+   2.6,
+   3.8,
+   5.0,
+   6.2
+  ]
+ }
+}

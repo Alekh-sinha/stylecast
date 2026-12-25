@@ -1,0 +1,30 @@
+{
+ "description": "A document is scanned and breaks into overlapping chunks that fly out as cards, the shared overlap marked; use to show splitting text for retrieval or any batching.",
+ "params": {
+  "title": "headline, *accent* allowed",
+  "doc_name": "file name",
+  "chunks": "2-6 consecutive text passages (cued)",
+  "overlap_words": "words each chunk repeats from the one before (0 = none)",
+  "unit": "label for a card, default Chunk"
+ },
+ "example": {
+  "params": {
+   "title": "One document, *overlapping* chunks",
+   "doc_name": "refund_policy.md",
+   "overlap_words": 4,
+   "chunks": [
+    "Customers may request a refund within thirty days of purchase.",
+    "Digital goods are refundable only if they were never downloaded.",
+    "Enterprise plans follow the terms in the signed order form.",
+    "Refunds are paid to the original method within five days."
+   ]
+  },
+  "seconds": 8.0,
+  "times": [
+   1.2,
+   2.7,
+   4.2,
+   5.7
+  ]
+ }
+}

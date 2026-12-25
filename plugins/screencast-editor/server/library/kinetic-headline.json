@@ -1,0 +1,26 @@
+{
+ "description": "Large kinetic type: 1-4 lines whose words fly in per cue with accent words, over scrolling outline words; use for a key claim or question.",
+ "params": {
+  "lines": "1-4 short lines, *accent* words allowed (one cue per line)",
+  "kicker": "optional small tag",
+  "echo": "optional background words (string)",
+  "colors": "optional accents"
+ },
+ "example": {
+  "params": {
+   "kicker": "The real problem",
+   "lines": [
+    "Your model is *fine*.",
+    "Your *context* is not.",
+    "Fix *retrieval* first."
+   ],
+   "echo": "RETRIEVAL CONTEXT"
+  },
+  "seconds": 7.0,
+  "times": [
+   0.2,
+   2.0,
+   4.0
+  ]
+ }
+}

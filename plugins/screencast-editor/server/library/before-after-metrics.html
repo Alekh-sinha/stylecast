@@ -1,0 +1,32 @@
+<style>body{margin:0}#s{position:absolute;inset:0;overflow:hidden;font-family:Poppins;color:#fff;background:#0b0720}.a{position:absolute;box-sizing:border-box;text-align:center}.hi{background:linear-gradient(95deg,#a78bfa,#f472b6 55%,#fb923c);-webkit-background-clip:text;color:transparent}</style>
+<div id="s"></div>
+<script>
+const S=document.getElementById('s'),P=PARAMS,N=DUR||8;
+const el=(css,html='',par=S)=>{const d=document.createElement('div');d.className='a';d.style.cssText=css;d.innerHTML=html;par.appendChild(d);return d};
+const rich=s=>esc(s).replace(/\*([^*]+)\*/g,'<span class="hi">$1</span>');
+const fit=(e,size,w,h)=>{e.style.width=w+'px';e.style.fontSize=size+'px';while(size>16&&(e.scrollWidth>w+1||e.offsetHeight>h))e.style.fontSize=--size+'px';if(e.scrollWidth>w+1)e.style.overflowWrap='anywhere'};
+const G=['#4c1d9588','#83184355','#0e749055'].map(c=>el(`left:0;top:0;width:900px;height:900px;border-radius:50%;background:radial-gradient(${c},transparent 65%)`));
+fit(el('left:60px;top:24px;font-weight:700;line-height:1.2',rich(P.title||'')),40,1160,100);
+const panel=(d,c,bg,mark)=>{const p=el(`left:60px;top:132px;width:1160px;height:312px;border-radius:24px;background:${bg};border:3px solid ${c};overflow:hidden`);const o=d||{};
+fit(el(`left:30px;top:16px;font-weight:800;color:${c}`,esc(o.title||''),p),34,1096,56);
+const l=(o.lines||[]).slice(0,5),h=Math.min(68,224/Math.max(1,l.length));
+const rows=l.map((s,i)=>{const r=el(`left:30px;top:${80+i*h+(224-l.length*h)/2}px;width:1096px;height:${h-8}px;border-radius:12px;background:#ffffff12`,'',p);el(`left:12px;top:${(h-8)/2-17}px;width:34px;height:34px;border-radius:17px;background:${c};font-size:20px;font-weight:800;line-height:34px;color:#140d2b`,mark,r);const tx=el(`left:62px;top:0;text-align:left;font-weight:500;line-height:${h-8}px;white-space:nowrap`,esc(s),r);fit(tx,26,1010,h);return r});return{p,rows}};
+const B=panel(P.before,'#fb7185','#2a1230','\u2715'),A=panel(P.after,'#34d399','#0e2a2c','\u2713');
+const line=el('left:0;top:120px;width:8px;height:336px;border-radius:4px;background:#fff;box-shadow:0 0 30px 8px #a78bfa');
+const M=(P.metrics||[]).slice(0,4),m=M.length,mw=(1160-(m-1)*20)/Math.max(1,m);
+const cards=M.map((k,i)=>{const d=el(`left:${60+i*(mw+20)}px;top:466px;width:${mw}px;height:174px;border-radius:20px;background:#211a40;border:2px solid #ffffff30;overflow:hidden`);
+fit(el('left:12px;top:10px;color:#cfc8ee;font-weight:600',esc(k.label),d),22,mw-28,34);
+const v=el(`left:8px;top:46px;width:${mw-20}px;font-weight:800;white-space:nowrap;line-height:76px`,'',d);
+const dec=k.decimals??0,f=x=>Number(x).toFixed(dec)+(k.unit||'');
+let size=60;v.style.fontSize=size+'px';v.textContent=f(Math.abs(k.to)>Math.abs(k.from)?k.to:k.from);while(size>20&&v.scrollWidth>mw-20)v.style.fontSize=--size+'px';
+const was=el(`left:12px;top:126px;width:${mw-28}px;font-size:18px;color:#a9a2cc`,esc('was '+f(k.from)),d);
+const bar=el('left:0;bottom:0;height:8px;background:#34d399','',d);return{d,v,k,f,was,bar}});
+window.draw=t=>{G.forEach((g,i)=>g.style.transform=`translate(${[-300,700,200][i]+Math.sin(t*.8+i*2)*170}px,${[-350,-200,250][i]+Math.cos(t*.6+i)*120}px)`);
+const t0=TIMES[0]??N*.3,w=tween(t,t0,1.3,ease.inOut),x=w*1160;
+A.p.style.clipPath=`inset(0 ${1160-x}px 0 0)`;B.p.style.clipPath=`inset(0 0 0 ${x}px)`;
+line.style.left=(56+(w<=0?0:x))+'px';line.style.opacity=w>0&&w<1?1:0;
+[B,A].forEach((o,j)=>{o.rows.forEach((r,i)=>{const q=tween(t,(j?t0+.2:.15)+i*(j?.18:.35),.5,ease.back),cur=Math.floor(t*.9)%o.rows.length==i;r.style.opacity=clamp(.2+q);r.style.transform=`translateX(${(1-q)*60+(cur?10:0)+Math.sin(t*1.6+i)*3}px)`;r.style.background=cur?'#ffffff26':'#ffffff12'});o.p.style.transform=`translateY(${Math.sin(t*1.1)*3}px)`});
+cards.forEach((c,i)=>{const s=TIMES[i+1]??t0+.6+i*.9,q=tween(t,s,1.1,ease.inOut),done=t>s;
+c.v.textContent=c.f(lerp(c.k.from,c.k.to,q));c.v.style.color=done?'#34d399':'#fb7185';c.was.style.opacity=done?1:0;c.d.style.borderColor=done?'#34d399':'#ffffff30';
+c.bar.style.width=mw*q+'px';c.d.style.transform=`translateY(${Math.sin(t*1.7+i*1.5)*4}px) scale(${1+.07*Math.sin(Math.PI*clamp((t-s)/1.1))})`})};
+</script>

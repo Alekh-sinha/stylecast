@@ -1,0 +1,52 @@
+{
+ "description": "Panels with live charts fly in from all sides and assemble into a dashboard per cue; use for monitoring, metrics or an overview of a product (2-8 panels).",
+ "params": {
+  "title": "headline, *accent* allowed",
+  "panels": "2-8 of {title, value?, kind?: bars|line|ring|list, rows?: [strings] for list} (cued)",
+  "colors": "optional accents"
+ },
+ "example": {
+  "params": {
+   "title": "What to watch in *production*",
+   "panels": [
+    {
+     "title": "Latency p95",
+     "value": "840 ms",
+     "kind": "line"
+    },
+    {
+     "title": "Answer quality",
+     "value": "92%",
+     "kind": "ring"
+    },
+    {
+     "title": "Requests per hour",
+     "value": "12.4k",
+     "kind": "bars"
+    },
+    {
+     "title": "Top failures",
+     "kind": "list",
+     "rows": [
+      "No relevant chunk",
+      "Stale document",
+      "Tool timeout"
+     ]
+    },
+    {
+     "title": "Cost per answer",
+     "value": "$0.004",
+     "kind": "line"
+    }
+   ]
+  },
+  "seconds": 8.0,
+  "times": [
+   0.5,
+   1.7,
+   2.9,
+   4.1,
+   5.3
+  ]
+ }
+}

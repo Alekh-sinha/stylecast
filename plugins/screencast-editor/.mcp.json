@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "screencast": {
+      "command": "uv",
+      "args": ["run", "--directory", "${CLAUDE_PLUGIN_ROOT}", "--project", "${CLAUDE_PLUGIN_ROOT}", "--frozen", "${CLAUDE_PLUGIN_ROOT}/server/server.py"]
+    }
+  }
+}

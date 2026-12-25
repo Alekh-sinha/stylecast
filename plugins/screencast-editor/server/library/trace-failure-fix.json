@@ -1,0 +1,51 @@
+{
+ "description": "A request is traced stage by stage with green checks until the broken stage turns red, then the fix is applied and the re-run goes green; use for debugging stories (3-7 stages).",
+ "params": {
+  "title": "headline, *accent* allowed",
+  "request": "the request being traced",
+  "stages": "3-7 of {label, note?: what it did}",
+  "fail": "index of the broken stage",
+  "error": "what went wrong",
+  "fix": "what fixes it",
+  "cues": "one per stage up to the failing one, then error, then fix"
+ },
+ "example": {
+  "params": {
+   "title": "Trace the *wrong answer*",
+   "request": "What is the refund window?",
+   "stages": [
+    {
+     "label": "Query",
+     "note": "received"
+    },
+    {
+     "label": "Embed",
+     "note": "768 dims"
+    },
+    {
+     "label": "Retrieve",
+     "note": "old policy"
+    },
+    {
+     "label": "Rerank",
+     "note": "top 5"
+    },
+    {
+     "label": "Answer",
+     "note": "cites source"
+    }
+   ],
+   "fail": 2,
+   "error": "Index still holds the 2022 policy, so the answer says 14 days",
+   "fix": "Re-index on every document change and filter out old versions"
+  },
+  "seconds": 10.0,
+  "times": [
+   0.6,
+   1.7,
+   2.8,
+   4.3,
+   6.5
+  ]
+ }
+}

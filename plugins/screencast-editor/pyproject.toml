@@ -1,0 +1,19 @@
+[project]
+name = "screencast-editor"
+version = "0.2.0"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "mcp==2.4.1",
+    "imageio-ffmpeg==0.8.2",
+    "av==19.1.0",
+    "pillow==13.0.0",
+    "numpy==2.5.5",
+    "kokoro-onnx==0.6.1",
+    "soundfile==0.14.0",
+    "faster-whisper==1.2.1",
+    "playwright>=1.66.1",
+    "latex2mathml>=3.81.1",
+]
+
+[tool.uv]
+package = false

@@ -1,0 +1,31 @@
+<style>body{margin:0}#s{position:absolute;inset:0;overflow:hidden;font-family:Poppins;color:#1d1842;background:linear-gradient(215deg,#fbfaff,#d9d6f2 25%,#aca8dc 75%,#8b84c6)}.a{position:absolute;box-sizing:border-box}.hi{color:#6d28d9}</style>
+<div id="s"></div>
+<script>
+const S=document.getElementById('s'),P=PARAMS,N=DUR||8,C=P.colors||['#7c3aed','#db2777','#0891b2','#ea580c','#059669'];
+const el=(css,html='',par=S)=>{const d=document.createElement('div');d.className='a';d.style.cssText=css;d.innerHTML=html;par.appendChild(d);return d};
+const rich=s=>esc(s).replace(/\*([^*]+)\*/g,'<span class="hi">$1</span>');
+const fit=(e,size,w,h)=>{e.style.fontSize=size+'px';while(size>16&&(e.scrollWidth>w||e.offsetHeight>h))e.style.fontSize=--size+'px';if(e.scrollWidth>w){e.style.overflow='hidden';e.style.textOverflow='ellipsis'}};
+const lines=[0,1,2,3,4,5].map(i=>el(`left:${-200+i*300}px;top:-200px;width:70px;height:1200px;background:#ffffff26;transform:rotate(35deg)`));
+const title=el('left:60px;top:28px;width:1160px;text-align:center;font-weight:700;line-height:1.2',rich(P.title||''));fit(title,40,1160,100);
+const ps=P.panels||[],n=ps.length,cols=n<=3?n:Math.ceil(n/2),rows=n<=3?1:2,g=18,W=1184,H=500;
+const ph=rows>1?(H-g)/2:420,y0=136+(H-(rows*ph+(rows-1)*g))/2;
+const M=ps.map((p,i)=>{const r=Math.floor(i/cols),inRow=r<rows-1?cols:n-r*cols,w=(W-(inRow-1)*g)/inRow,x=48+(i-r*cols)*(w+g),y=y0+r*(ph+g),c=C[i%C.length];
+el(`left:${x}px;top:${y}px;width:${w}px;height:${ph}px;border:2px dashed #6d28d955;border-radius:16px;background:#ffffff30`);
+const d=el(`left:${x}px;top:${y}px;width:${w}px;height:${ph}px;border-radius:16px;background:#fff;box-shadow:0 14px 34px #2a22604d;border-top:6px solid ${c};overflow:hidden`);
+fit(el(`left:18px;top:12px;white-space:nowrap;font-weight:600;max-width:${w-36}px;color:#4a4470`,esc(p.title),d),21,w-36,40);
+if(p.value!=null)fit(el(`left:18px;top:44px;white-space:nowrap;font-weight:800;max-width:${w-36}px`,esc(p.value),d),38,w-36,58);
+const top=p.value!=null?106:52,cw=w-36,ch=ph-top-16;
+const marks=p.kind==='list'?(p.rows||[]).slice(0,Math.floor(ch/42)).map((s,j)=>{const row=el(`left:12px;top:${top+j*42}px;width:${w-24}px;height:36px;border-radius:8px`,'',d);el(`left:8px;top:12px;width:12px;height:12px;border-radius:6px;background:${C[j%C.length]}`,'',row);fit(el(`left:30px;top:4px;white-space:nowrap;max-width:${w-62}px`,esc(s),row),19,w-62,32);return row}):[];
+const sv=el(`left:18px;top:${top}px;pointer-events:none`,`<svg width="${cw}" height="${ch}"></svg>`,d).firstChild;
+return{d,p,i,c,x,y,w,cw,ch,sv,marks}});
+window.draw=t=>{lines.forEach(l=>l.style.transform=`translateX(${(t*30)%300}px) rotate(35deg)`);
+title.style.opacity=clamp(.4+t*2);
+M.forEach(m=>{const{d,p,i,c,x,y,w,cw,ch,sv,marks}=m,st=TIMES[i]??(.3+i*(N*.65/n)),q=tween(t,st,.7),dx=x+w/2-640,dy=y+ph/2-380;
+d.style.opacity=t<st?0:clamp(q*2);d.style.transform=`translate(${(1-q)*(dx*1.3+(i%2?90:-90))}px,${(1-q)*(dy*1.5+250)+Math.sin(t*1.5+i*1.4)*4}px) rotate(${(1-q)*(i%2?14:-14)}deg) scale(${1+(1-q)*.5})`;
+const u=Math.max(0,t-st),gr=tween(t,st+.2,.9,ease.out);let s='';
+if(p.kind==='list'){marks.forEach((r,j)=>{r.style.background=j==Math.floor(u*1.1)%marks.length?C[j%C.length]+'26':'transparent'})}
+else if(p.kind==='ring'){const r=Math.max(10,Math.min(ch,cw)/2-10),L=2*Math.PI*r,v=clamp(parseFloat(p.value)/100||.72);s=`<g transform="translate(${cw/2},${ch/2}) rotate(-90)" fill="none" stroke-width="16"><circle r="${r}" stroke="#ebe8fa"/><circle r="${r}" stroke="${c}" stroke-linecap="round" stroke-dasharray="${L*v*gr} ${L}"/><circle r="${r}" stroke="#fff" stroke-width="5" stroke-dasharray="14 ${L}" stroke-dashoffset="${-((u*.3)%1)*L*v}"/></g>`}
+else if(p.kind==='bars'){const k=Math.max(5,Math.floor(cw/34));for(let j=0;j<k;j++){const h=ch*(.3+.6*Math.abs(Math.sin(j*1.7+i+u*.9)))*gr;s+=`<rect x="${j*cw/k}" y="${ch-h}" width="${cw/k-7}" height="${h}" rx="4" fill="${c}" opacity="${j==Math.floor(u*3)%k?1:.55}"/>`}}
+else{const pts=[];for(let j=0;j<=24;j++)pts.push([j*cw/24,ch*(.55+.24*Math.sin(j*.55+u*1.6+i)+.12*Math.sin(j*1.9+u*2.3))]);const e=Math.max(1,Math.round(24*gr)),d2='M'+pts.slice(0,e+1).map(a=>a.join(' ')).join('L');s=`<path d="${d2}L${pts[e][0]} ${ch}L0 ${ch}Z" fill="${c}22"/><path d="${d2}" fill="none" stroke="${c}" stroke-width="4"/><circle cx="${pts[e][0]}" cy="${pts[e][1]}" r="${6+Math.sin(t*6)*1.5}" fill="${c}"/>`}
+sv.innerHTML=s})};
+</script>

@@ -1,0 +1,57 @@
+{
+ "description": "Chunks turn into points in a vector space, a query flies in and links its k nearest neighbours with scores; use to show embeddings, similarity search or clustering.",
+ "params": {
+  "title": "headline, *accent* allowed",
+  "chunks": "4-12 of {label, score 0..1 similarity to the query}",
+  "query": "the query text",
+  "k": "neighbours to link",
+  "cues": "1 chunks become points, 2 query flies in, 3 links"
+ },
+ "example": {
+  "params": {
+   "title": "Search means *nearest points*",
+   "query": "how long do refunds take?",
+   "k": 3,
+   "chunks": [
+    {
+     "label": "Refunds arrive in five days",
+     "score": 0.91
+    },
+    {
+     "label": "Request within thirty days",
+     "score": 0.82
+    },
+    {
+     "label": "Shipping takes a week",
+     "score": 0.55
+    },
+    {
+     "label": "Digital goods policy",
+     "score": 0.74
+    },
+    {
+     "label": "Reset your password",
+     "score": 0.21
+    },
+    {
+     "label": "Office opening hours",
+     "score": 0.3
+    },
+    {
+     "label": "Enterprise order form",
+     "score": 0.46
+    },
+    {
+     "label": "API rate limits",
+     "score": 0.12
+    }
+   ]
+  },
+  "seconds": 9.0,
+  "times": [
+   1.0,
+   3.2,
+   5.0
+  ]
+ }
+}

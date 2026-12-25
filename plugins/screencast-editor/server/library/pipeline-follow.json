@@ -1,0 +1,48 @@
+{
+ "description": "Data packets stream through a pipeline while the camera follows, lighting one stage per cue with its detail, then (up to 5 stages) pulls back to the whole; use for any multi-step flow (3-8).",
+ "params": {
+  "title": "headline, *accent* allowed",
+  "stages": "3-8 of {label, detail?, out?: what leaves the stage} (cued)",
+  "colors": "optional accents"
+ },
+ "example": {
+  "params": {
+   "title": "One question through the *pipeline*",
+   "stages": [
+    {
+     "label": "Query",
+     "detail": "The user asks in their own words",
+     "out": "text"
+    },
+    {
+     "label": "Embed",
+     "detail": "Turn the question into a vector",
+     "out": "vector"
+    },
+    {
+     "label": "Retrieve",
+     "detail": "Find the closest chunks in the index",
+     "out": "20 chunks"
+    },
+    {
+     "label": "Rerank",
+     "detail": "A slower model orders them properly",
+     "out": "top 5"
+    },
+    {
+     "label": "Generate",
+     "detail": "Answer from the chunks, with citations",
+     "out": "answer"
+    }
+   ]
+  },
+  "seconds": 10.0,
+  "times": [
+   0.4,
+   2.1,
+   3.8,
+   5.5,
+   7.2
+  ]
+ }
+}

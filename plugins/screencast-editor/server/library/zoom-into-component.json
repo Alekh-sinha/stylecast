@@ -1,0 +1,49 @@
+{
+ "description": "Shows a whole system with traffic flowing, then the camera dives into one component and reveals its inner parts per cue; use to go from architecture to detail.",
+ "params": {
+  "title": "headline, *accent* allowed",
+  "components": "3-8 component names in flow order",
+  "focus": "index of the one to open",
+  "parts": "2-5 of {label, detail?} inside it (cue 1 = zoom, then one per part)"
+ },
+ "example": {
+  "params": {
+   "title": "Zoom into the *retriever*",
+   "components": [
+    "Web app",
+    "API",
+    "Orchestrator",
+    "Retriever",
+    "Model",
+    "Logs"
+   ],
+   "focus": 3,
+   "parts": [
+    {
+     "label": "Query rewrite",
+     "detail": "Expand short questions"
+    },
+    {
+     "label": "Vector search",
+     "detail": "Meaning matches"
+    },
+    {
+     "label": "Keyword search",
+     "detail": "Exact terms and ids"
+    },
+    {
+     "label": "Reranker",
+     "detail": "Keep the best five"
+    }
+   ]
+  },
+  "seconds": 10.0,
+  "times": [
+   2.2,
+   3.8,
+   5.3,
+   6.8,
+   8.3
+  ]
+ }
+}

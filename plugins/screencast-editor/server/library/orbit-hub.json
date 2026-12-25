@@ -1,0 +1,49 @@
+{
+ "description": "Items pop in around a rotating dotted sphere with links carrying pulses; use for parts, sources, users or causes around one central idea (2-10 items).",
+ "params": {
+  "title": "headline, *accent* allowed",
+  "hub": "short centre label",
+  "items": "2-10 of {label, sub?} (cued)",
+  "colors": "optional accents"
+ },
+ "example": {
+  "params": {
+   "title": "Everything that feeds the *context window*",
+   "hub": "Prompt",
+   "items": [
+    {
+     "label": "System rules",
+     "sub": "tone and limits"
+    },
+    {
+     "label": "Retrieved docs",
+     "sub": "top 5 chunks"
+    },
+    {
+     "label": "Chat history",
+     "sub": "last turns"
+    },
+    {
+     "label": "Tool results"
+    },
+    {
+     "label": "User question",
+     "sub": "the actual ask"
+    },
+    {
+     "label": "Examples",
+     "sub": "few-shot"
+    }
+   ]
+  },
+  "seconds": 8.0,
+  "times": [
+   0.6,
+   1.6,
+   2.6,
+   3.6,
+   4.6,
+   5.6
+  ]
+ }
+}

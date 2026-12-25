@@ -1,0 +1,45 @@
+{
+ "description": "Large readable rows (table) or cards that fill the frame, revealed one by one; use for comparisons, checklists, steps and tables.",
+ "params": {
+  "title": "headline, *accent* allowed",
+  "light": "true for a pale background",
+  "headers": "optional column names (rows mode)",
+  "rows": "list of rows, each a list of cells (cued per row)",
+  "widths": "column width fractions",
+  "cards": "instead of rows: list of {title, lines[], color?} (cued per card)",
+  "cols": "cards per row"
+ },
+ "example": {
+  "params": {
+   "title": "Failures *before* ranking",
+   "headers": [
+    "Symptom",
+    "Fix"
+   ],
+   "widths": [
+    1,
+    1.3
+   ],
+   "rows": [
+    [
+     "Not in the corpus",
+     "Add the source; let the bot say it does not know"
+    ],
+    [
+     "Garbled table or split rule",
+     "Fix the parser, re-chunk, add headings"
+    ],
+    [
+     "Exact search finds it, index does not",
+     "Raise ef_search or probes, check filters"
+    ],
+    [
+     "Exact search misses it too",
+     "Hybrid search, rewriting, better embedding model"
+    ]
+   ]
+  },
+  "seconds": 8,
+  "times": []
+ }
+}
