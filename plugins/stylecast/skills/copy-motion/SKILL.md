@@ -1,6 +1,6 @@
 ---
 name: copy-motion
-description: Recreate the animation style of a reference video by reading it as comic pages, writing each shot as code and comparing frame by frame, with the screencast MCP tools. Use when asked to copy, recreate or match the motion, transitions or look of a reference video.
+description: Recreate the animation style of a reference video by reading it as comic pages, writing each shot as code and comparing frame by frame, with the stylecast MCP tools. Use when asked to copy, recreate or match the motion, transitions or look of a reference video.
 ---
 
 # Copying motion from a reference

@@ -21,7 +21,7 @@ _stt = None
 
 
 def model_dir() -> Path:
-    base = os.environ.get("SCREENCAST_DATA_DIR") or str(Path.home() / ".cache" / "screencast-editor")
+    base = os.environ.get("STYLECAST_DATA_DIR") or str(Path.home() / ".cache" / "stylecast")
     path = Path(base)
     path.mkdir(parents=True, exist_ok=True)
     return path

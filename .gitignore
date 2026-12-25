@@ -21,3 +21,6 @@ __pycache__/
 .env
 .claude/
 .DS_Store
+
+# The one clip the README shows
+!docs/demo.gif

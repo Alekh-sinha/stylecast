@@ -11,7 +11,7 @@ SHIPPED = Path(__file__).parent / "library"
 
 
 def _user_dir() -> Path:
-    return Path(os.environ.get("SCREENCAST_LIBRARY") or Path.home() / ".screencast-editor" / "library")
+    return Path(os.environ.get("STYLECAST_LIBRARY") or Path.home() / ".stylecast" / "library")
 
 
 def _all() -> dict[str, Path]:

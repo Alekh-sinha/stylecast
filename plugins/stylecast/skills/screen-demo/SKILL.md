@@ -1,11 +1,11 @@
 ---
-name: screencast-editor
+name: screen-demo
 description: Turn a silent or rough screen recording into a short narrated demo video. Use whenever the user wants to edit, trim, shorten, narrate, add voiceover or captions to a screen recording or product demo.
 ---
 
-# Screencast editor
+# Screen recording demo
 
-Do all video work with the `screencast` MCP tools. Do not run shell commands or write scripts.
+Do all video work with the `stylecast` MCP tools. Do not run shell commands or write scripts.
 If a tool cannot do something, say so.
 
 ## 1. Understand before cutting

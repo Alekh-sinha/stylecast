@@ -1,13 +1,13 @@
 {
-  "name": "video-editor",
+  "name": "stylecast",
   "owner": {
     "name": "Alekh Sinha"
   },
   "description": "Video-making plugins by Alekh Sinha.",
   "plugins": [
     {
-      "name": "screencast-editor",
-      "source": "./plugins/screencast-editor",
+      "name": "stylecast",
+      "source": "./plugins/stylecast",
       "description": "Turn a reference video and a topic into a narrated animated explainer in a similar style, or turn a silent screen recording into a narrated demo."
     }
   ]

@@ -1,6 +1,6 @@
 ---
 name: explainer-video
-description: Make a narrated, animated explainer video on any topic (motion graphics, diagrams, maths, captions, music) with the screencast MCP tools. Use when asked for an explainer, a tutorial video, or a video "like" a motion-graphics reference, without screen footage.
+description: Make a narrated, animated explainer video on any topic (motion graphics, diagrams, maths, captions, music) with the stylecast MCP tools. Use when asked for an explainer, a tutorial video, or a video "like" a motion-graphics reference, without screen footage.
 ---
 
 # Animated explainer video

@@ -1,4 +1,4 @@
-# screencast-editor
+# stylecast
 
 A Claude Code plugin that makes videos. The skills tell the agent how to work; a bundled MCP server does
 everything that touches video: reading frames, drawing, voice, captions, music, rendering and checking.
@@ -14,15 +14,22 @@ Output goes to `<name>_edit/`. Your recording and reference are never changed.
 
 ## Install
 
-Needs Claude Code and [uv](https://docs.astral.sh/uv/).
+Needs [Claude Code](https://claude.com/claude-code), [uv](https://docs.astral.sh/uv/) and Python 3.12 or 3.13.
 
 ```bash
-claude plugin marketplace add <this repository: owner/name, URL or local folder>
+claude plugin marketplace add Alekh-sinha/stylecast
 ```
 
 ```bash
-claude plugin install screencast-editor@video-editor
+claude plugin install stylecast@stylecast
 ```
+
+Start a new Claude Code session, then ask for a video, for example:
+
+> Make a 3 minute video explaining database indexing for backend engineers, in the style of reference.mp4.
+
+The first run downloads the Python packages, voice and speech models and a headless browser
+(under 1 GB in total), so it is slow. See "What it downloads and sends" below.
 
 ## How it reads a video: comic pages
 
@@ -52,7 +59,7 @@ Is there a reference video?
 ```
 
 The library is a starting point, never a limit. A new animation that is worth keeping is saved with
-`save_animation` to `~/.screencast-editor/library/` (change with `SCREENCAST_LIBRARY`) and is offered in
+`save_animation` to `~/.stylecast/library/` (change with `STYLECAST_LIBRARY`) and is offered in
 later videos. To share one with everybody, copy its `.html` and `.json` into `server/library/`.
 
 ## Animation library
@@ -122,7 +129,7 @@ Claude Sonnet 5.6 at API list prices, one run each, so treat them as examples:
 - Python packages from PyPI on first start.
 - On first use: the Kokoro voice model (about 340 MB, from the kokoro-onnx GitHub releases), the Whisper
   `base.en` model (about 150 MB, from Hugging Face) and headless Chromium (about 130 MB). On Linux,
-  Chromium may also need system libraries: `uv run playwright install-deps chromium`.
+  Chromium may also need system libraries: `uvx playwright install-deps chromium`.
 - Voice, transcription and rendering run on your computer. The server does not upload your video. Frames
   the agent looks at are sent to the model provider as part of the conversation.
 

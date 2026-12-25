@@ -1,5 +1,5 @@
 [project]
-name = "screencast-editor"
+name = "stylecast"
 version = "0.2.0"
 requires-python = ">=3.12,<3.14"
 dependencies = [
@@ -14,6 +14,3 @@ dependencies = [
     "playwright>=1.66.1",
     "latex2mathml>=3.81.1",
 ]
-
-[tool.uv]
-package = false

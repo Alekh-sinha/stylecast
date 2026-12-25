@@ -1,5 +1,5 @@
 {
-  "name": "screencast-editor",
+  "name": "stylecast",
   "version": "0.2.0",
   "description": "Turn a reference video and a topic into a narrated animated explainer in a similar style, or turn a silent screen recording into a narrated demo.",
   "license": "MIT",
@@ -10,8 +10,8 @@
     "video",
     "explainer",
     "animation",
-    "screencast",
-    "mcp"
+    "motion-graphics",
+    "ai-video"
   ],
   "network": {
     "hosts": [
@@ -23,5 +23,7 @@
       "playwright.download.prss.microsoft.com",
       "cdn.playwright.dev"
     ]
-  }
+  },
+  "repository": "https://github.com/Alekh-sinha/stylecast",
+  "homepage": "https://github.com/Alekh-sinha/stylecast"
 }

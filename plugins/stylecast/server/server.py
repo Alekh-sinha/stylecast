@@ -23,7 +23,7 @@ import shots
 import timeline
 import voice
 
-mcp = MCPServer("screencast", instructions="Edit screen recordings (analyze, view frames, save_plan) or make animated explainers "
+mcp = MCPServer("stylecast", instructions="Edit screen recordings (analyze, view frames, save_plan) or make animated explainers "
                 "(save_storyboard, preview_scenes), or copy a reference's motion "
                 "with your own code (comic_pages, save_shot, compare_frames); all then render and check. "
                 "Explainers use the ready-made animations (list_animations) by default; write new animation "
