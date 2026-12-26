@@ -31,7 +31,8 @@ If a tool cannot do something, say so.
 - Labels: 2 to 6 words naming the highlight, only on scenes that prove it.
 - Zoom whenever the point is in small text. Find the box with `view_frames` using `columns=1`,
   `tile_width=1920`, then confirm it by viewing the same box with `crop`. Keep zoom boxes at least
-  800 pixels wide on a 1920 recording so text stays sharp. Labels and captions get their own bars and never cover the recording.
+  800 pixels wide on a 1920 recording so text stays sharp. Labels get their own bar and never cover the recording. Captions are written to `final.srt`;
+  they are drawn on the video only with `burn_captions`.
 - A range sped up more than 8x reads as a jump; for typing or a form keep it under 4x, or show a still.
 - Each scene's frames must match its words for the whole scene. Check the first and last moment of
   every source range with `view_frames` before rendering.

@@ -89,7 +89,8 @@ def view_frames(video: str, start: float = 0, end: float | None = None, count: i
 
 
 @tool()
-def save_plan(video: str, scenes: list[dict], voice_name: str = "af_heart", voice_speed: float = 1.0) -> dict:
+def save_plan(video: str, scenes: list[dict], voice_name: str = "af_heart", voice_speed: float = 1.0,
+              burn_captions: bool = False) -> dict:
     """Save the edit plan, generate the narration and return timings. Also writes storyboard.md.
 
     Each scene is either
@@ -103,7 +104,7 @@ def save_plan(video: str, scenes: list[dict], voice_name: str = "af_heart", voic
     Scene length follows the narration; the source range is sped up to fit, or its last frame held.
     Set source_end equal to source_start for a still. Scenes can be in any order.
     """
-    p = planning.build(video, _probe(video), scenes, voice_name, voice_speed)
+    p = planning.build(video, _probe(video), scenes, voice_name, voice_speed, burn_captions)
     return {
         "total_seconds": p["seconds"],
         "scenes": [{"id": s["id"], "start": s["start"], "seconds": s["seconds"], "speed": s.get("speed")}
@@ -122,7 +123,7 @@ def get_plan(video: str) -> dict:
 
 @tool()
 def save_storyboard(video: str, scenes: list[dict], voice_name: str = "af_heart", voice_speed: float = 1.05,
-                    music: bool = True) -> dict:
+                    music: bool = True, burn_captions: bool = False) -> dict:
     """Define an animated explainer video. `video` is the name to create, e.g. /work/topic.mp4
     (output goes to /work/topic_edit/final.mp4). Calling again replaces the storyboard; unchanged
     narration is not re-voiced.
@@ -132,6 +133,9 @@ def save_storyboard(video: str, scenes: list[dict], voice_name: str = "af_heart"
     (violet|blue|green|pink|amber|dark; carries on to later scenes), "cues" (list of exact
     narration phrases, one per appearing thing, in order; null to skip one)}.
     In headline and text, *word* is shown in the accent colour.
+    Captions are written to final.srt beside the video; burn_captions=True also draws them on the picture.
+    Each scene dissolves out of the last frame of the one before ("transition": "cut" to stop that).
+    The default theme is dark.
 
     visual and its fields ("appearing things" in brackets):
     title: number?, subtitle?  (chapter card, dark)
@@ -158,7 +162,7 @@ def save_storyboard(video: str, scenes: list[dict], voice_name: str = "af_heart"
     icons: search database doc brain bolt shield graph tree warning check clock money chat code
         filter layers target gear lock split user
     """
-    p = explain.build(video, scenes, voice_name, voice_speed, music)
+    p = explain.build(video, scenes, voice_name, voice_speed, music, burn_captions)
     return {"scenes": len(p["scenes"]), "minutes": round(p["seconds"] / 60, 1), "warnings": p["warnings"],
             "storyboard": str(planning.project_dir(video) / "storyboard.md")}
 
@@ -169,6 +173,14 @@ def preview_scenes(video: str, first_scene: int = 1, count: int = 4) -> list:
     Check every scene this way for overlaps, cut-off text and wrong content before start_render."""
     p = planning.load_plan(video)
     return [Image(data=explain.preview(p, first_scene, max(1, min(count, 6))), format="jpeg")]
+
+
+@tool(structured_output=False)
+def story_pages(video: str, page: int = 1) -> list:
+    """Review a saved storyboard or shots before rendering, as a comic: one frame per beat with the words
+    spoken during it underneath. Read every page; fix what does not match, then save again."""
+    note, image = shots.story_page(planning.load_plan(video), page)
+    return [note, Image(data=image, format="jpeg")]
 
 
 @tool()
@@ -201,10 +213,11 @@ def save_animation(name: str, description: str, params: dict, code: str, example
 
 
 @tool(structured_output=False)
-def comic_pages(video: str, start: float = 0, end: float | None = None, fps: float = 1, page: int = 1) -> list:
+def comic_pages(video: str, start: float = 0, end: float | None = None, fps: float = 1, page: int = 1,
+                words: bool = False) -> list:
     """Read a video like a comic: 30 numbered frames per page. fps=1 shows the story; fps=10 (3s a page)
-    shows how things move. Ask for one page at a time."""
-    note, image = shots.comic_page(video, start, end, fps, page)
+    shows how things move. words=True writes under each frame what is being said then. Ask for one page at a time."""
+    note, image = shots.comic_page(video, start, end, fps, page, words)
     return [note, Image(data=image, format="jpeg")]
 
 
@@ -217,7 +230,8 @@ def motion_moments(video: str, start: float = 0, end: float | None = None, lengt
 
 @tool()
 def save_shot(video: str, number: int, seconds: float, code: str, narration: str = "",
-              voice_name: str = "af_heart", voice_speed: float = 1.05, music: bool = True) -> dict:
+              voice_name: str = "af_heart", voice_speed: float = 1.05, music: bool = True,
+              burn_captions: bool = False) -> dict:
     """Write one animated shot yourself. `video` is the name to create (output in <name>_edit/final.mp4).
 
     Shots play in number order; save 1 first. Saving a number again replaces that shot.
@@ -227,9 +241,10 @@ def save_shot(video: str, number: int, seconds: float, code: str, narration: str
     CSS animations and element.animate() are fine: they are moved to t for you.
     Helpers: clamp, lerp, tween(t, start, duration, ease.out), ease.{linear,in,out,inOut,back,spring},
     random(seed). Font: Poppins 400-800. No network. window.PREV is an image of the previous shot's
-    last frame (or null), for transitions out of it. `narration` is optional spoken text with captions.
+    last frame (or null), for transitions out of it. `narration` is optional spoken text; its captions go to
+    final.srt (burn_captions=True also draws them).
     """
-    return shots.save_shot(video, number, seconds, code, narration, voice_name, voice_speed, music)
+    return shots.save_shot(video, number, seconds, code, narration, voice_name, voice_speed, music, burn_captions)
 
 
 @tool(structured_output=False)

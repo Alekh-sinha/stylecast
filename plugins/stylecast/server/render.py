@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 
 import media
 import voice
-from plan import FPS, LEAD, project_dir
+from plan import FPS, LEAD, project_dir, write_srt
 
 ACCENT = (232, 121, 69)
 # Output canvas. Labels and captions get their own bars so they never hide the recording.
@@ -133,7 +133,7 @@ def _render_scene(plan: dict, scene: dict, work: Path) -> Path:
     layers = []
     if scene["kind"] == "clip":
         layers.append((_overlay(scene["width"], scene["height"], scene), None))
-    layers += [(_caption(CANVAS_W, CANVAS_H, c["text"]), (c["start"], c["end"])) for c in scene["captions"]]
+    layers += [(_caption(CANVAS_W, CANVAS_H, c["text"]), (c["start"], c["end"])) for c in scene["captions"] if plan.get("burn_captions")]
 
     last = "base"
     for i, (layer, window) in enumerate(layers, 1):
@@ -185,4 +185,5 @@ def render(video: str, plan: dict, progress) -> str:
                  "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
                  "-movflags", "+faststart", str(part))
     shutil.move(part, final)
+    write_srt(plan, final.with_suffix(".srt"))
     return str(final)

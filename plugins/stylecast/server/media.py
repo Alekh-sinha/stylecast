@@ -86,7 +86,26 @@ def grab(path: str, times: list[float]) -> list[Image.Image]:
     return frames
 
 
-def sheet(images: list[Image.Image], labels: list[str], columns: int, tile_width: int) -> bytes:
+def _spoken(tile: Image.Image, text: str) -> Image.Image:
+    """Add a strip under a frame with the words spoken while it is on screen."""
+    f, lines = font(14, bold=False), [""]
+    ruler = ImageDraw.Draw(tile)
+    for word in text.split():
+        longer = f"{lines[-1]} {word}".strip()
+        if lines[-1] and ruler.textlength(longer, font=f) > tile.width - 10:
+            lines.append(word)
+        else:
+            lines[-1] = longer
+    out = Image.new("RGB", (tile.width, tile.height + 18 * max(3, len(lines)) + 8), "white")
+    out.paste(tile, (0, 0))
+    d = ImageDraw.Draw(out)
+    for i, line in enumerate(lines):
+        d.text((5, tile.height + 4 + 18 * i), line, font=f, fill="black")
+    return out
+
+
+def sheet(images: list[Image.Image], labels: list[str], columns: int, tile_width: int,
+          spoken: list[str] | None = None) -> bytes:
     tiles = []
     for im, label in zip(images, labels):
         tile = im.copy()
@@ -96,6 +115,13 @@ def sheet(images: list[Image.Image], labels: list[str], columns: int, tile_width
         d.rectangle([0, 0, d.textlength(label, font=f) + 8, 20], fill="black")
         d.text((4, 2), label, font=f, fill="yellow")
         tiles.append(tile)
+    if spoken:
+        tiles = [_spoken(tile, text) for tile, text in zip(tiles, spoken)]
+        tall = max(t.height for t in tiles)
+        padded = [Image.new("RGB", (t.width, tall), "white") for t in tiles]
+        for blank, tile in zip(padded, tiles):
+            blank.paste(tile, (0, 0))
+        tiles = padded
     w, h = tiles[0].size
     columns = min(columns, len(tiles))
     rows = (len(tiles) + columns - 1) // columns

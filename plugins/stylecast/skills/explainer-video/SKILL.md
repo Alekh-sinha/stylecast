@@ -1,13 +1,14 @@
 ---
 name: explainer-video
-description: Make a narrated, animated explainer video on any topic (motion graphics, diagrams, maths, captions, music) with the stylecast MCP tools. Use when asked for an explainer, a tutorial video, or a video "like" a motion-graphics reference, without screen footage.
+description: Make a narrated, animated explainer video on any topic (motion graphics, diagrams, maths, subtitles, music) with the stylecast MCP tools. Use when asked for an explainer, a tutorial video, or a video "like" a motion-graphics reference, without screen footage.
 ---
 
 # Animated explainer video
 
-You write the storyboard; the tools draw, voice, caption and score it. Animations come ready-made from the
+You write the storyboard; the tools draw, voice, caption and score it. Captions go to a subtitle file, not onto
+the picture. Animations come ready-made from the
 library; you write animation code only when a scene needs a look or movement the library does not have.
-Tools: `save_storyboard` (its description lists every visual and its fields), `preview_scenes`,
+Tools: `save_storyboard` (its description lists every visual and its fields), `preview_scenes`, `story_pages`,
 `list_animations`, `get_animation`, `save_animation`, `comic_pages`, `motion_moments`, `preview_shots`, `compare_frames`,
 `start_render`, `render_status`, `check_video`, `review_frames`, `review_timeline`.
 
@@ -21,6 +22,23 @@ Plan the learning before the pictures.
 - Open each chapter by saying what is still unsolved; close it with a one-line recap. Now and then ask a question, leave a second, and answer it.
 - One new idea per scene. Short spoken sentences. Say what to look at on screen.
 - For engineers, give the number, the default, the symptom and the fix, and check facts against sources.
+
+## One thing to look at, always moving forward
+
+The viewer is listening. The screen shows what the voice is talking about; it is not a second script to read.
+
+- **One evolving picture per idea or chapter, not a row of slides.** Build it up: the thing already on screen
+  moves, splits, fills or gets a new neighbour as the voice goes on. Something new every 3 to 6 seconds.
+- **One thing to read at a time.** The new item is bright; what has been explained fades back (opacity about
+  0.3) or leaves. Aim for at most 15 to 20 bright words on screen. Labels of one to four words, never the
+  narration's sentences. Picture first: a shape, a cut, a movement, a count; then its label.
+- Code, a formula or a table stays whole so it can be followed, with only the current line lit.
+- **Connected:** when the next scene continues the same picture, start it in the exact state the last one
+  ended (same positions, colours, sizes), then change it. Scenes dissolve into each other by default.
+- **One background** for the whole video (dark by default). Library animations with `light` must all agree.
+- Leave air: after a question or a hard idea, end the sentence and let the next beat wait about a second.
+- A card per idea, side by side, filled with sentences, is a slide. Do not build that. If the library only
+  offers that for your idea, write a `custom` scene.
 
 ## Decide where the look comes from
 
@@ -59,8 +77,8 @@ layout. Check every coded scene with `preview_scenes` and, for movement, `previe
 
 ## Structure
 - each chapter opens with a short numbered title (`chapter-number-card`);
-- one idea per scene, 10 to 22 seconds of narration (about 25 to 55 words), then move on;
-- never two scenes in a row with the same picture;
+- the voice runs in passages of 20 to 40 seconds (about 50 to 100 words) per scene, with a cue for a change
+  every 3 to 6 seconds; a new scene only when the picture really has to change;
 - little text on screen: the voice explains, the picture shows;
 - open with the pain before naming the solution, close with a recap.
 
@@ -84,9 +102,13 @@ otherwise leave the number out. Present figures you choose for illustration as e
 
 ## Workflow
 1. `save_storyboard` with all scenes. Fix every warning.
-2. `preview_scenes` over ALL scenes (6 at a time). Fix overlaps, tiny or cut text, misleading
+2. `story_pages`, every page: each frame has the words spoken during it written underneath. For each one ask:
+   is the picture showing what is being said at that moment; is there only one thing to read; does it grow
+   out of the frame before? Fix the cues or the picture where not. After rendering, `comic_pages(final.mp4,
+   fps=10, words=True)` over any stretch that moves or looked doubtful.
+3. `preview_scenes` over ALL scenes (6 at a time). Fix overlaps, tiny or cut text, misleading
    diagrams, and narration that disagrees with the picture. Save again and re-preview what changed.
-3. `start_render`, then `render_status` until done (about two minutes of work per minute of video).
-4. `check_video`; then `review_timeline` over a few stretches, including a diagram scene.
-5. Report: path, length, chapters, what you verified and how, what you did not, and that a person
+4. `start_render`, then `render_status` until done (about two minutes of work per minute of video).
+5. `check_video`; then `review_timeline` over a few stretches, including a diagram scene.
+6. Report: path, length, chapters, what you verified and how, what you did not, and that a person
    should listen to the voice and watch once before publishing.

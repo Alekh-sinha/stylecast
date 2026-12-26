@@ -5,7 +5,7 @@
 ![A video about RAG made with stylecast](docs/demo.gif)
 
 A Claude Code plugin. You give it a topic, and optionally a video whose style you like. You get a
-narrated, captioned, animated explainer. It can also turn a silent screen recording into a narrated demo.
+narrated, animated explainer with subtitles. It can also turn a silent screen recording into a narrated demo.
 
 ## How it works
 
@@ -33,7 +33,7 @@ flowchart TD
     C --> D[Agent writes each animation as code]
     D --> E[Compare reference and result frame by frame]
     E -->|something differs| D
-    E -->|close enough| F[Add voice, captions and music, then render]
+    E -->|close enough| F[Add voice and music, then render]
 ```
 
 1. **Story pass.** What appears, in what order, which colours and layouts, how long each shot lasts.
@@ -61,7 +61,8 @@ A good new animation can be saved and reused in later videos.
 
 1. **Plan the lesson:** which concepts, in which order, with one running example.
 2. **Storyboard:** each scene gets narration, a picture and cue phrases.
-3. **Voice:** speech is generated on your computer, and items appear as their words are spoken.
+3. **Voice:** speech is generated on your computer, and items appear as their words are spoken. Captions are
+   saved as a subtitle file beside the video.
 4. **Render:** a headless browser draws every frame at an exact time, at 1080p and 30 frames a second.
 5. **Check:** the video is transcribed and compared with the script, and the agent looks at frames.
 

@@ -20,7 +20,22 @@ window.TIMES = window.SHOT.times || [];
 window.DUR = window.SHOT.seconds;
 window.esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+// Hand-over from the previous scene: its last frame sits on top and dissolves, drifting slightly closer.
+const before = window.SHOT.prev && ["dissolve", "zoom", "push", "rise", "circle"].includes(window.SHOT.transition)
+  ? document.documentElement.appendChild(new Image()) : null;
+if (before) {
+  before.src = window.SHOT.prev;
+  before.style.cssText = "position:fixed;left:0;top:0;width:1280px;height:720px;z-index:9998;pointer-events:none";
+}
+
 window.seek = t => {
+  if (before) {
+    const p = window.ease.inOut(window.clamp(t / 0.6));
+    before.style.opacity = 1 - p;
+    before.style.transform = `scale(${1 + 0.05 * p})`;
+    before.style.filter = `blur(${14 * p}px)`;  // soft focus, so two sets of words never read over each other
+    before.style.display = p >= 1 ? "none" : "";
+  }
   // CSS and Web Animations are held and moved to t, so they are safe to use.
   for (const a of document.getAnimations()) { a.pause(); a.currentTime = t * 1000; }
   if (window.draw) window.draw(t);

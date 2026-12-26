@@ -1,14 +1,14 @@
 # stylecast
 
 A Claude Code plugin that makes videos. The skills tell the agent how to work; a bundled MCP server does
-everything that touches video: reading frames, drawing, voice, captions, music, rendering and checking.
+everything that touches video: reading frames, drawing, voice, subtitles, music, rendering and checking.
 
 | You give | You ask | You get |
 |---|---|---|
 | A reference video and a topic | "Make a video teaching X in the style of this video" | A new video on X with similar pacing, look and movement |
 | Only a topic | "Make an explainer on X" | A video built from the animation library |
 | A reference video | "Recreate the first 30 seconds of this animation" | A shot-by-shot copy of the motion, with invented names |
-| A silent screen recording | "Edit demo.mp4 into a two minute narrated demo" | A trimmed, narrated, captioned demo |
+| A silent screen recording | "Edit demo.mp4 into a two minute narrated demo" | A trimmed, narrated demo with subtitles |
 
 Output goes to `<name>_edit/`. Your recording and reference are never changed.
 
@@ -91,10 +91,14 @@ Each is a self-contained page that takes its content from `PARAMS`, its appearan
 
 1. **Storyboard.** A list of scenes: narration, a picture (library, custom code or a typed visual such as
    formulas, vector and HNSW search, chunking, graphs, trees, code) and cue phrases.
-2. **Voice and timing.** Speech is generated per scene. Items appear when their words are spoken.
+2. **Voice and timing.** Speech is generated per scene, and the voice model reports when each word is said.
+   Items appear on those words.
 3. **Render.** Headless Chromium draws every frame at an exact time (`seek(t)`), so motion is smooth at
-   30 fps and the same every run. 1920x1080, with captions and generated background music.
-4. **Check.** The video is transcribed again and compared with the script; loudness and caption timing are
+   30 fps and the same every run. 1920x1080, with generated background music. Captions go to `final.srt` beside the video (ask for burned-in
+   captions if you want them on the picture). Each scene dissolves out of the one before.
+4. **Review.** The agent reads the storyboard as a comic, one frame per beat with the words said during it
+   underneath, and is warned about too many words on screen, long still stretches and background flips.
+5. **Check.** The video is transcribed again and compared with the script; loudness and caption timing are
    measured; the agent looks at frames.
 
 For screen recordings the steps are: analyse and view frames, plan cuts, zooms and narration, render, check.
@@ -103,7 +107,7 @@ For screen recordings the steps are: analyse and view frames, plan cuts, zooms a
 
 `window.draw = t => { ... }` draws the picture at `t` seconds on a 1280x720 page. Helpers: `clamp`, `lerp`,
 `tween`, `ease`, `random(seed)`, `esc`. CSS animations are also moved to the right time. Keep the bottom
-70 px free for captions. Nothing may be loaded from the network.
+70 px free in case captions are burned in. Nothing may be loaded from the network.
 
 ## Measured cost
 
@@ -128,7 +132,7 @@ Claude Sonnet 5.6 at API list prices, one run each, so treat them as examples:
 ## What it downloads and sends
 
 - Python packages from PyPI on first start.
-- On first use: the Kokoro voice model (about 340 MB, from the kokoro-onnx GitHub releases), the Whisper
+- On first use: the Kokoro voice model (about 355 MB, from the kokoro-onnx GitHub releases), the Whisper
   `base.en` model (about 150 MB, from Hugging Face) and headless Chromium (about 130 MB). On Linux,
   Chromium may also need system libraries: `uvx playwright install-deps chromium`.
 - Voice, transcription and rendering run on your computer. The server does not upload your video. Frames

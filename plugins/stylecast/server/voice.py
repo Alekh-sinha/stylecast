@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 import hashlib
 import json
 import os
@@ -14,8 +15,10 @@ import soundfile as sf
 
 from media import FFMPEG
 
-MODEL_BASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
-MODEL_FILES = ("kokoro-v1.0.onnx", "voices-v1.0.bin")
+RELEASES = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/"
+# Local name -> release file. The v1.1 export also reports how long each sound lasts, which gives word timings.
+MODEL_FILES = {"kokoro-v1.1-timed.onnx": "model-files-v1.1/kokoro-v1.0.onnx",
+               "voices-v1.0.bin": "model-files-v1.0/voices-v1.0.bin"}
 _tts = None
 _stt = None
 
@@ -31,7 +34,7 @@ def _download(name: str) -> Path:
     target = model_dir() / name
     if not target.exists():
         part = target.with_suffix(target.suffix + ".part")
-        urllib.request.urlretrieve(MODEL_BASE + name, part)
+        urllib.request.urlretrieve(RELEASES + MODEL_FILES[name], part)
         part.rename(target)
     return target
 
@@ -40,7 +43,7 @@ def speak(text: str, voice: str, speed: float, out_dir: Path) -> tuple[Path, flo
     """Return (wav path, seconds). Cached, so only changed lines are synthesised again."""
     global _tts
     out_dir.mkdir(parents=True, exist_ok=True)
-    key = hashlib.sha1(f"{MODEL_FILES[0]}|{voice}|{speed}|{text}".encode()).hexdigest()[:16]
+    key = hashlib.sha1(f"{next(iter(MODEL_FILES))}|{voice}|{speed}|{text}".encode()).hexdigest()[:16]
     wav = out_dir / f"{key}.wav"
     if not wav.exists():
         if _tts is None:
@@ -48,10 +51,44 @@ def speak(text: str, voice: str, speed: float, out_dir: Path) -> tuple[Path, flo
 
             model, voices = (_download(n) for n in MODEL_FILES)
             _tts = Kokoro(str(model), str(voices))
-        samples, rate = _tts.create(text, voice=voice, speed=speed, lang="en-us")
+        samples, rate, sounds = _tts.create_timed(text, voice=voice, speed=speed, lang="en-us")
         sf.write(wav, samples, rate)
+        timed = _word_times(text, sounds)
+        if timed:  # otherwise words() listens to the file instead
+            wav.with_suffix(".words.json").write_text(json.dumps(timed))
     info = sf.info(str(wav))
     return wav, info.frames / info.samplerate
+
+
+def _word_times(text: str, sounds: list) -> list[dict]:
+    """When each word of the script is spoken, from the voice model's own sound timings."""
+    def letters(symbols: str) -> list[int]:
+        return [i for i, c in enumerate(symbols) if c.isalpha() and c not in "ˈˌː"]
+
+    if not sounds:
+        return []
+    heard = "".join(s.phoneme[:1] for s in sounds)
+    keep = letters(heard)
+    spoken, sounds = "".join(heard[i] for i in keep), [sounds[i] for i in keep]
+    words, script, firsts = text.split(), "", []
+    for word in words:
+        own = _tts.tokenizer.phonemize(word, "en-us")
+        firsts.append(len(script))
+        script += "".join(own[i] for i in letters(own))
+    if not script or not spoken:
+        return []
+    # Words said together ("of the") or expanded ("60") differ slightly, so line the two strings up.
+    at = [0] * (len(script) + 1)
+    for _, a, b, c, d in difflib.SequenceMatcher(None, script, spoken, autojunk=False).get_opcodes():
+        for k in range(a, b):
+            at[k] = c + (k - a) * (d - c) // (b - a)
+    at[len(script)] = len(spoken)
+    out = []
+    for n, word in enumerate(words):
+        a = min(at[firsts[n]], len(spoken) - 1)
+        b = at[firsts[n + 1]] if n + 1 < len(words) else len(spoken)
+        out.append({"word": word, "start": round(sounds[a].start, 2), "end": round(sounds[max(a, b - 1)].end, 2)})
+    return out
 
 
 def voices() -> list[str]:
