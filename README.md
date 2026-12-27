@@ -56,7 +56,8 @@ flowchart TD
     D --> E["Review comic pages: does it come across?"]
     E -->|no| D
     E -->|yes| F[You watch and give feedback]
-    F --> D
+    F -->|small fix| D
+    F -->|story or script changes| C
 ```
 
 ### Copying a reference's motion
@@ -87,7 +88,7 @@ Writing animation costs money every time, so the plugin ships with 16 ready-made
 
 | Your situation | What the agent does |
 |---|---|
-| No reference video | Builds the video from the library |
+| No reference video | Uses the library, and writes new code where the idea needs it |
 | The reference moves like a library animation | Reuses it with your content |
 | It is close but different | Takes the library code and adapts it |
 | Nothing like it | Writes a new animation |

@@ -62,7 +62,7 @@ Without step 2 the movement is guessed, and the result looks like slides.
 
 ```
 Is there a reference video?
- |- no  -> use the animation library (the default style)
+ |- no  -> use the library; write new code where the idea needs it
  '- yes -> read it as comic pages, then per scene:
             same movement in the library  -> reuse it
             close but different           -> take its code and adapt it
