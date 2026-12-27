@@ -21,9 +21,10 @@ If a tool cannot do something, say so.
   a change the video has not reached yet.
 - If the recording is one example of what a general product can do, narrate the capability, not the
   example's subject, so any viewer can apply it to their own case. Mention the subject only if asked.
-- Target 2 to 2.5 minutes unless the user says otherwise.
-- Open with a card saying what the viewer will see, and close with a card repeating the highlights.
-- One scene per idea. 10-18 scenes is usual.
+- Unless the user says otherwise, aim for 2 to 2.5 minutes: viewers of a demo want the result, not the whole session.
+- A viewer watches patiently when they know what they are about to see and why, and remembers what you bring
+  together at the end. Decide how your opening and closing do that.
+- Let each scene carry one idea and follow from the one before, so the demo reads as one story, not a list of clicks.
 - Cut waiting, repeated scrolling, validation errors, empty results and accidental menus.
 - Narration: plain spoken English, one or two short sentences per scene. About 2.5 words per second,
   so budget roughly 320 words for two and a half minutes. Spell out what a voice would mangle

@@ -110,11 +110,11 @@ def sheet(images: list[Image.Image], labels: list[str], columns: int, tile_width
     for im, label in zip(images, labels):
         tile = im.copy()
         tile.thumbnail((tile_width, tile_width))
-        d = ImageDraw.Draw(tile)
         f = font(14)
-        d.rectangle([0, 0, d.textlength(label, font=f) + 8, 20], fill="black")
-        d.text((4, 2), label, font=f, fill="yellow")
-        tiles.append(tile)
+        titled = Image.new("RGB", (tile.width, tile.height + 20), "black")  # label above, never over the picture
+        titled.paste(tile, (0, 20))
+        ImageDraw.Draw(titled).text((4, 2), label, font=f, fill="yellow")
+        tiles.append(titled)
     if spoken:
         tiles = [_spoken(tile, text) for tile, text in zip(tiles, spoken)]
         tall = max(t.height for t in tiles)

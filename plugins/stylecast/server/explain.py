@@ -9,6 +9,7 @@ import random
 import shutil
 import subprocess
 import sys
+import time
 import threading
 from pathlib import Path
 
@@ -19,6 +20,7 @@ import soundfile as sf
 
 import align
 import library
+import measure
 import media
 import voice
 from plan import FPS, LEAD, TAIL, captions_for, project_dir, write_srt
@@ -28,7 +30,6 @@ WIDTH, HEIGHT, SCALE = 1280, 720, 1.5  # drawn at 720p layout, captured at 1920x
 THEMES = ["violet", "blue", "green", "pink", "amber", "dark"]
 WORKERS = 3
 TRANSITIONS = ["dissolve", "cut", "push", "zoom", "rise", "circle"]
-MOST_WORDS = 22  # readable words at once before a viewer is reading instead of listening
 
 # What each visual needs, and the list whose entries appear one by one with the voice.
 VISUALS = {
@@ -291,11 +292,17 @@ def build(video: str, scenes: list[dict], voice_name: str, voice_speed: float, m
         t += seconds
 
     lights = []
-    for item, (scale, words, light) in zip(timeline, _browser(_measure, timeline, out_dir)):
+    limit = measure.limits(video)
+    for item, (scale, samples, light) in zip(timeline, _browser(_measure, timeline, out_dir)):
         lights.append(light)
-        if words > MOST_WORDS:
-            warnings.append(f"{item['id']}: up to {words} readable words on screen at once. Keep one thing to read: "
-                            "fewer words, or fade what has already been explained.")
+        wordy = [(at, n) for at, n, _ in samples if n > limit["words"]]
+        if wordy:
+            warnings.append(f"{item['id']}: more than {limit['words']} words on screen (up to {max(n for _, n in wordy)}) "
+                            f"at seconds {[at for at, _ in wordy][:15]}. Is the viewer reading instead of watching? Mark a document "
+                            "that is shown as an object, not to be read, with data-doc.")
+        tiny = [at for at, _, small in samples if small >= 4]
+        if tiny:
+            warnings.append(f"{item['id']}: text too small to read at seconds {tiny[:15]}; enlarge it or move closer")
         marks = [0.0, *sorted(item["page"].get("times") or []), item["seconds"]]
         gaps = [b - a for a, b in zip(marks[1:-1], marks[2:-1])]
         if any(g < 1.0 for g in gaps):
@@ -307,7 +314,7 @@ def build(video: str, scenes: list[dict], voice_name: str, voice_speed: float, m
         if scale < 0.8:
             warnings.append(f"{item['id']}: too much on screen; it was shrunk to {scale:.0%}. "
                             "Use less text or fewer items, or split the scene.")
-        if item["seconds"] > 45:
+        if item["seconds"] > (90 if limit["format"] == "visual_story" else 45):
             warnings.append(f"{item['id']}: {item['seconds']:.0f}s in one scene; split it")
     flips = [timeline[i]["id"] for i in range(1, len(lights)) if lights[i] != lights[i - 1]]
     if flips:
@@ -398,11 +405,11 @@ async def _open(browser, item: dict, out_dir: Path):
 # Words a viewer can read right now: visible, bright and large enough. Code, tables and maths are read
 # line by line as the voice reaches them, so they are not counted.
 READABLE = """() => {
-  let n = 0;
+  let n = 0, small = 0;
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node; (node = walk.nextNode());) {
     const el = node.parentElement, words = node.textContent.split(/\\s+/).filter(w => /[A-Za-z]{2}|\\d/.test(w));
-    if (!words.length || el.closest("script,style,pre,code,table,math,#cap")) continue;
+    if (!words.length || el.closest("script,style,pre,code,table,math,#cap,[data-doc]")) continue;
     const range = document.createRange(); range.selectNodeContents(node);
     const box = range.getBoundingClientRect();
     if (box.width < 2 || box.height < 9 || box.right < 0 || box.left > innerWidth || box.bottom < 0 || box.top > innerHeight) continue;
@@ -410,14 +417,15 @@ READABLE = """() => {
     for (let e = el; e && !hidden; e = e.parentElement) {
       const s = getComputedStyle(e); seen *= +s.opacity; hidden = s.display === "none";
     }
-    if (!hidden && seen > 0.55) n += words.length;
+    if (!hidden && seen > 0.55) { n += words.length; if (box.height < %d) small += words.length; }
   }
-  return n;
-}"""
+  return [n, small];
+}""".replace("%d", str(measure.SMALL_PX))
 
 
 async def _measure(browser, timeline: list[dict], out_dir: Path) -> list[tuple]:
-    """Per scene: how far it was shrunk, the most words readable at once, and whether it is light."""
+    """Per scene: how far it was shrunk, the words readable and the small words about every second, and
+    whether it is light."""
     from io import BytesIO
 
     from PIL import Image, ImageStat
@@ -425,17 +433,19 @@ async def _measure(browser, timeline: list[dict], out_dir: Path) -> list[tuple]:
     found = []
     for item in timeline:
         page, scale = await _open(browser, item, out_dir)
-        most = 0
-        for at in (0.35, 0.65, 1.0):
-            await page.evaluate("t => window.seek(t)", max(0.0, item["seconds"] * at - 0.4))
-            most = max(most, await page.evaluate(READABLE))
+        samples, at = [], 0.6
+        while at < item["seconds"]:
+            await page.evaluate("t => window.seek(t)", at)
+            samples.append((round(at, 1), *await page.evaluate(READABLE)))
+            at += 1.0
+        await page.evaluate("t => window.seek(t)", max(0.0, item["seconds"] - 0.4))
         shot = Image.open(BytesIO(await page.screenshot(type="jpeg", quality=60))).convert("L")
-        found.append((scale, most, ImageStat.Stat(shot).mean[0] > 140))
+        found.append((scale, samples, ImageStat.Stat(shot).mean[0] > 140))
         await page.close()
     return found
 
 
-async def _stills(browser, items: list[dict], out_dir: Path) -> list:
+async def _stills(browser, items: list[dict], out_dir: Path, found: list | None = None) -> list:
     from io import BytesIO
 
     from PIL import Image
@@ -444,7 +454,11 @@ async def _stills(browser, items: list[dict], out_dir: Path) -> list:
     for item in items:
         page, _ = await _open(browser, item, out_dir)
         await page.evaluate("t => window.seek(t)", item["seconds"] - 0.4)
-        shots.append(Image.open(BytesIO(await page.screenshot(type="jpeg", quality=85))).resize((640, 360)))
+        shot = Image.open(BytesIO(await page.screenshot(type="jpeg", quality=85)))
+        if found is not None:
+            words, small = await page.evaluate(READABLE)
+            found.append((words, small, measure.occupied(np.asarray(shot.convert("L").resize((320, 180))))))
+        shots.append(shot.resize((640, 360)))
         await page.close()
     return shots
 
@@ -475,13 +489,38 @@ async def _handover(browser, plan: dict, out_dir: Path) -> None:
                 item["page"].setdefault("transition", "dissolve")
 
 
+STALL = 90  # seconds one frame may take before the render is given up
+
+
+def _workers() -> int:
+    """Each worker is a browser page plus an encoder, about 450 MB. Keep 1 GB free for everything else."""
+    try:
+        free = next(int(line.split()[1]) for line in open("/proc/meminfo") if line.startswith("MemAvailable")) // 1024
+    except (OSError, StopIteration):
+        return 2
+    return max(1, min(2, (free - 1000) // 450))
+
+
+async def _frame(page, at: float) -> bytes:
+    await page.evaluate("t => window.seek(t)", at)
+    return await page.screenshot(type="jpeg", quality=92)
+
+
 async def _record(browser, plan: dict, out_dir: Path, progress) -> list[Path]:
-    gate, done = asyncio.Semaphore(WORKERS), [0]
+    """Draw every frame. Long scenes are split so all workers draw, whatever the number of scenes."""
+    workers = _workers()
+    gate = asyncio.Semaphore(workers)
+    progress(f"using {workers} worker(s)")
     progress("preparing transitions")
     await _handover(browser, plan, out_dir)
+    total, done = sum(s["frames"] for s in plan["scenes"]), [0]
+    size = max(FPS * 4, math.ceil(total / (workers * 2)))
+    pieces = [(item, k, first, min(first + size, item["frames"]))
+              for item in plan["scenes"] for k, first in enumerate(range(0, item["frames"], size))]
+    progress(f"drawn 0/{total} frames")
 
-    async def one(item: dict) -> Path:
-        out = out_dir / "work" / f"{item['id']}.mp4"
+    async def one(item: dict, k: int, first: int, last: int) -> Path:
+        out = out_dir / "work" / f"{item['id']}.{k:02d}.mp4"
         async with gate:
             page, _ = await _open(browser, item, out_dir)
             part = out.with_suffix(".part.mp4")
@@ -490,10 +529,16 @@ async def _record(browser, plan: dict, out_dir: Path, progress) -> list[Path]:
                  str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt",
                  "yuv420p", "-threads", "2", str(part)], stdin=subprocess.PIPE)
             try:
-                for n in range(item["frames"]):
-                    await page.evaluate("t => window.seek(t)", n / FPS)
-                    shot = await page.screenshot(type="jpeg", quality=92)
+                for n in range(first, last):
+                    try:
+                        shot = await asyncio.wait_for(_frame(page, n / FPS), STALL)
+                    except asyncio.TimeoutError:
+                        raise RuntimeError(f"{item['id']}: the frame at {n / FPS:.1f}s took over {STALL}s. The computer "
+                                           "is probably out of memory; close other programs and render again") from None
                     await asyncio.to_thread(encoder.stdin.write, shot)
+                    done[0] += 1
+                    if done[0] % FPS == 0 or done[0] == total:
+                        progress(f"drawn {done[0]}/{total} frames")
             finally:
                 encoder.stdin.close()
                 code = await asyncio.to_thread(encoder.wait)
@@ -501,11 +546,9 @@ async def _record(browser, plan: dict, out_dir: Path, progress) -> list[Path]:
             if code:
                 raise RuntimeError(f"Encoding {item['id']} failed")
             part.rename(out)
-            done[0] += 1
-            progress(f"scene {done[0]}/{len(plan['scenes'])} drawn")
         return out
 
-    return await asyncio.gather(*(one(item) for item in plan["scenes"]))
+    return await asyncio.gather(*(one(*piece) for piece in pieces))
 
 
 # ---------- sound ----------
@@ -567,6 +610,14 @@ def render(video: str, plan: dict, progress) -> str:
     out_dir = project_dir(video)
     work = out_dir / "work"
     work.mkdir(exist_ok=True)
+    log, began, report = work / "render.log", time.time(), progress
+    log.write_text("")
+
+    def progress(step: str) -> None:
+        with log.open("a") as out:
+            out.write(f"{time.strftime('%H:%M:%S')} +{time.time() - began:.0f}s {step}\n")
+        report(step)
+
     parts = _browser(_record, plan, out_dir, progress)
     progress("joining scenes and audio")
     listing = work / "concat.txt"

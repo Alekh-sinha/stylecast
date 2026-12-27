@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 import align
+import measure
 import media
 import voice
 from plan import project_dir
@@ -57,6 +58,16 @@ def check(video: str, plan: dict) -> dict:
     if black:
         problems.append(f"Black sections: {black}")
     problems += plan["warnings"]
+    limit = measure.limits(video)
+    seen = measure.picture(str(final), limit["still"])
+    if seen["still"]:
+        problems.append(f"Nothing moves for {limit['still']:.0f}s or more at {seen['still']}; look there and add movement, or keep it on purpose and say why")
+    if seen["mostly_empty"]:
+        problems.append(f"Frame mostly empty at {seen['mostly_empty']}; look there and fix it, or keep it on purpose and say why")
+    unread = measure.unread(str(final), info["duration"])
+    if unread:
+        problems.append(f"Review not done: {unread} of this render not read. Call comic_pages(final.mp4, fps=3, "
+                        "words=true) for every page (10s each), then check_video again")
     return {
         "file": str(final), "seconds": info["duration"], "size": f"{info['width']}x{info['height']}",
         "size_mb": round(Path(final).stat().st_size / 1e6, 1),

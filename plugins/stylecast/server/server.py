@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import functools
 import sys
 import threading
@@ -16,18 +17,20 @@ from mcp.server.mcpserver.exceptions import ToolError
 import checks
 import explain
 import library
+import measure
 import media
 import plan as planning
+import proposal
 import render
 import shots
 import timeline
 import voice
 
-mcp = MCPServer("stylecast", instructions="Edit screen recordings (analyze, view frames, save_plan) or make animated explainers "
-                "(save_storyboard, preview_scenes), or copy a reference's motion "
+mcp = MCPServer("stylecast", instructions="Edit screen recordings (analyze, view frames, save_plan) or make new animated videos (explainers, promos) "
+                "(ask slides or visual story, propose_plan, wait for approval, save_storyboard, preview_scenes), also when a reference shows the style; only when asked to recreate a reference itself, copy its motion "
                 "with your own code (comic_pages, save_shot, compare_frames); all then render and check. "
-                "Explainers use the ready-made animations (list_animations) by default; write new animation "
-                "code when the user's reference video looks or moves differently.")
+                "For explainers try the ready-made animations (list_animations) first; write new animation "
+                "code where they do not show the idea or the reference video looks or moves differently.")
 _jobs: dict[str, dict] = {}
 _info: dict[str, dict] = {}
 _heard: dict[tuple, list] = {}
@@ -119,6 +122,22 @@ def get_plan(video: str) -> dict:
     """The saved scenes (as you gave them) with voice settings and total length."""
     p = planning.load_plan(video)
     return {k: p[k] for k in ("input_scenes", "voice", "voice_speed", "seconds", "warnings")}
+
+
+@tool(structured_output=False)
+def propose_plan(video: str, format: str, style: str, rows: list[dict], sketches: list[dict]) -> list:
+    """The plan the user approves BEFORE an explainer is built. Writes proposal.md and sketches.jpg.
+
+    `format`: the user's choice, "visual_story" (people and objects act out what is heard; text only for the
+    point to stress) or "slides" (titles, points and diagrams that build up). Ask the user; never assume.
+    `style`: one or two sentences (look, look, pace, what was taken from a reference).
+    `rows`: one per spoken sentence: {"say": the sentence, "see": what appears and moves, "text": the few
+    words on screen or ""}. `sketches`: 2 to 6 still pictures of key moments, {"title", "code"}; code is a
+    1280x720 HTML/SVG fragment like a custom scene, drawn as it will really look (same characters and colours).
+    After this call show the user the table and the files, and wait for approval.
+    """
+    result, picture = proposal.propose(video, format, style, rows, sketches)
+    return [str(result), Image(data=picture, format="jpeg")]
 
 
 @tool()
@@ -218,6 +237,9 @@ def comic_pages(video: str, start: float = 0, end: float | None = None, fps: flo
     """Read a video like a comic: 30 numbered frames per page. fps=1 shows the story; fps=10 (3s a page)
     shows how things move. words=True writes under each frame what is being said then. Ask for one page at a time."""
     note, image = shots.comic_page(video, start, end, fps, page, words)
+    if words and fps >= 3:
+        begin = start + (page - 1) * 30 / fps
+        measure.mark_read(video, begin, min(begin + 30 / fps, media.probe_duration(video) if end is None else end))
     return [note, Image(data=image, format="jpeg")]
 
 
@@ -285,17 +307,16 @@ def start_render(video: str) -> dict:
     return job
 
 
-@tool()
-def render_status(video: str, wait_seconds: int = 30) -> dict:
+@mcp.tool()
+async def render_status(video: str, wait_seconds: int = 50) -> dict:
     """Wait up to wait_seconds (max 50) for the render, then report its state."""
     job = _jobs.get(str(Path(video).resolve()))
     if not job:
         return {"state": "none"}
-    waited = threading.Event()
     for _ in range(max(0, min(wait_seconds, 50))):
         if job["state"] != "running":
             break
-        waited.wait(1)
+        await asyncio.sleep(1)  # never block the server while waiting
     return job
 
 
