@@ -6,7 +6,7 @@ everything that touches video: reading frames, drawing, voice, subtitles, music,
 | You give | You ask | You get |
 |---|---|---|
 | A reference video and a topic | "Make a video teaching X in the style of this video" | A new video on X with similar pacing, look and movement |
-| Only a topic | "Make an explainer on X" | A video built from the animation library |
+| Only a topic | "Make an explainer on X" | A plan to approve, then a video using library or new animations |
 | A reference video | "Recreate the first 30 seconds of this animation" | A shot-by-shot copy of the motion, with invented names |
 | A silent screen recording | "Edit demo.mp4 into a two minute narrated demo" | A trimmed, narrated demo with subtitles |
 
@@ -32,10 +32,20 @@ The first run downloads the Python packages, voice and speech models and a headl
 (under 1 GB in total), so it is slow. If the `stylecast` server fails to
 connect that first time, start Claude Code once with `MCP_TIMEOUT=300000 claude` so the download can finish. See "What it downloads and sends" below.
 
+## Plan, approve, then build
+
+For a new video the agent asks whether you want a visual story or animated slides, and calls `propose_plan`
+to show the voice-over and the picture for each scene. It builds only after you approve. Later feedback is
+applied to the part that failed; a change to the story or script is shown as a new plan first.
+
+The skills explain the reasoning behind a scene (what the viewer should understand, several ways to show
+it, how it connects to its neighbours, whether it works with the sound off) rather than fixing layouts, so
+different topics get different videos.
+
 ## How it reads a video: comic pages
 
 A model cannot watch a video, but it can read a comic. The reference is laid out as pages of frames in
-reading order, 30 to a page, each stamped with its time.
+reading order, 30 to a page, each stamped with its time, with the spoken words under each frame on request.
 
 1. **Story pass, 1 frame per second.** One page is 30 seconds. The agent learns what appears, in what
    order, the colours, layouts and how long shots last.
@@ -97,7 +107,8 @@ Each is a self-contained page that takes its content from `PARAMS`, its appearan
    30 fps and the same every run. 1920x1080, with generated background music. Captions go to `final.srt` beside the video (ask for burned-in
    captions if you want them on the picture). Each scene dissolves out of the one before.
 4. **Review.** The agent reads the storyboard as a comic, one frame per beat with the words said during it
-   underneath, and is warned about too many words on screen, long still stretches and background flips.
+   underneath, and is warned about too many words on screen, long still stretches and background flips. These are places
+   to look, not verdicts.
 5. **Check.** The video is transcribed again and compared with the script; loudness and caption timing are
    measured; the agent looks at frames.
 
