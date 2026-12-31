@@ -1,9 +1,12 @@
 ---
 name: copy-motion
-description: Recreate the animation style of a reference video by reading it as comic pages, writing each shot as code and comparing frame by frame, with the stylecast MCP tools. Use when asked to copy, recreate or match the motion, transitions or look of a reference video.
+description: Recreate a reference video's own shots, motion and transitions, shot by shot, with the stylecast MCP tools. Use only when the user asks to copy or recreate the reference itself. For a new video about their own topic or product in a reference's style, use explainer-video.
 ---
 
 # Copying motion from a reference
+
+This is for reproducing the reference. If the user wants their own message told in its style, that is a new
+story which needs their approval: follow the explainer-video skill.
 
 You cannot watch video. You read it as comic pages and write animation code to match.
 
@@ -29,7 +32,7 @@ camera drift or zoom, and how the shot hands over to the next.
   illustrations. Nothing may come from the network.
 - Draw detail. A flat box where the reference has a rich screen is what makes a copy look like slides:
   give panels sidebars, rows, charts and depth, and backgrounds gradients, grid and glow.
-- Keep something moving at all times, as the reference does (slow drift, zoom, floating).
+- Match where the reference moves and where it rests: that rhythm guides the viewer's eye and is part of its style.
 - Use the reference's style and motion, not its brand: invent your own names, logos and people.
 
 ## 4. Review

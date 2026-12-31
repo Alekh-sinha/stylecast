@@ -410,8 +410,14 @@ const transition = t => {
   const p = smooth(t / TRANSITION);
   world.style.opacity = 1;
   prev.style.display = p >= 1 ? "none" : "";
-  prev.style.transform = ""; prev.style.opacity = 1; prev.style.filter = "";
-  if (S.transition === "push") {
+  prev.style.transform = ""; prev.style.opacity = 1; prev.style.filter = ""; prev.style.zIndex = "";
+  if (S.transition === "cut") {
+    prev.style.display = "none";
+  } else if (S.transition === "dissolve") {
+    const q = smooth(t / 0.6);
+    prev.style.zIndex = 4; prev.style.opacity = 1 - q; prev.style.transform = `scale(${1 + 0.05 * q})`; prev.style.filter = `blur(${14 * q}px)`;
+    prev.style.display = q >= 1 ? "none" : "";
+  } else if (S.transition === "push") {
     prev.style.transform = `translateX(${-1280 * p}px) scale(${1 - 0.12 * Math.sin(Math.PI * p)})`;
     world.style.transform = `translateX(${1280 * (1 - p)}px) scale(${1 - 0.12 * Math.sin(Math.PI * p)})`;
   } else if (S.transition === "rise") {

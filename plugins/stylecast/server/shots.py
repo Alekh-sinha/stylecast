@@ -21,7 +21,51 @@ from plan import FPS, LEAD, TAIL, captions_for, project_dir
 PER_PAGE = 30
 
 
-def comic_page(video: str, start: float, end: float | None, fps: float, page: int) -> tuple[str, bytes]:
+def _words_of(video: str) -> tuple[list[dict], str]:
+    """Every spoken word with its time in the video: from the plan if we made it, else by listening."""
+    folder = Path(video).resolve().parent
+    plan_file = folder / "plan.json"
+    if Path(video).name == "final.mp4" and plan_file.exists():
+        return _plan_words(json.loads(plan_file.read_text())), "the voice model"
+    return voice.transcribe(video), "speech recognition (times are approximate)"
+
+
+def _plan_words(plan: dict) -> list[dict]:
+    return [{**w, "start": s["start"] + LEAD + w["start"], "end": s["start"] + LEAD + w["end"]}
+            for s in plan["scenes"] if s.get("wav") for w in voice.words(Path(s["wav"]))]
+
+
+def _between(words: list[dict], a: float, b: float) -> str:
+    return " ".join(w["word"] for w in words if a <= w["start"] < b) or (
+        "" if any(w["start"] < b and w["end"] > a for w in words) else "(pause)")
+
+
+def story_page(plan: dict, page: int) -> tuple[str, bytes]:
+    """The storyboard as a comic before rendering: one frame per beat, with the words said during it."""
+    words, beats = _plan_words(plan), []
+    for s in plan["scenes"]:
+        marks = sorted({0.0, *(s["page"].get("times") or []), s["seconds"]})
+        marks = [m for i, m in enumerate(marks) if i == len(marks) - 1 or marks[i + 1] - m >= 0.6]
+        for a, b in zip(marks, marks[1:]):
+            parts = max(1, math.ceil((b - a) / 5))  # a long beat is read in pieces
+            for k in range(parts):
+                lo, hi = a + (b - a) * k / parts, a + (b - a) * (k + 1) / parts
+                beats.append((s, s["start"] + lo, s["start"] + hi))
+    per = 12
+    pages = math.ceil(len(beats) / per)
+    if not 1 <= page <= pages:
+        raise ValueError(f"page must be 1..{pages}")
+    chosen = beats[(page - 1) * per: page * per]
+    images = _ours(plan, [b - 0.1 for _, _, b in chosen])
+    note = (f"Page {page} of {pages}. Each frame is how the screen looks at the END of a beat; under it is what "
+            "the voice says during that beat. Read in order: does the picture show what is being said, is there "
+            "one thing to read, and does each frame grow out of the one before?")
+    return note, media.sheet(images, [f"{s['id']} {a:.1f}-{b:.1f}s" for s, a, b in chosen], 4, 420,
+                             [_between(words, a, b) for _, a, b in chosen])
+
+
+def comic_page(video: str, start: float, end: float | None, fps: float, page: int,
+               with_words: bool = False) -> tuple[str, bytes]:
     duration = media.probe_duration(video)
     end = duration if end is None else min(end, duration)
     total = int(round((end - start) * fps))
@@ -34,7 +78,12 @@ def comic_page(video: str, start: float, end: float | None, fps: float, page: in
     times = [start + i / fps for i in range(first, min(first + PER_PAGE, total))]
     note = (f"Page {page} of {pages}: {times[0]:.2f}s to {times[-1]:.2f}s at {fps:g} frames a second. "
             f"Read left to right, top to bottom.")
-    return note, media.sheet(media.grab(video, times), [f"{t:.2f}s" for t in times], 5, 300)
+    spoken = None
+    if with_words:
+        words, source = _words_of(video)
+        spoken = [_between(words, t, t + 1 / fps) for t in times]
+        note += f" Under each frame: the words spoken from that moment to the next, from {source}."
+    return note, media.sheet(media.grab(video, times), [f"{t:.2f}s" for t in times], 5, 300, spoken)
 
 
 def motion_moments(video: str, start: float, end: float | None, length: float = 3.0, most: int = 12) -> list[dict]:
@@ -60,7 +109,7 @@ def motion_moments(video: str, start: float, end: float | None, length: float = 
 
 
 def save_shot(video: str, number: int, seconds: float, code: str, narration: str,
-              voice_name: str, voice_speed: float, music: bool) -> dict:
+              voice_name: str, voice_speed: float, music: bool, burn_captions: bool = False) -> dict:
     """Store one hand-written shot and rebuild the plan from all of them."""
     if not 1 <= number <= 200 or not 0.3 <= seconds <= 30:
         raise ValueError("number is 1..200 and seconds 0.3..30")
@@ -92,12 +141,12 @@ def save_shot(video: str, number: int, seconds: float, code: str, narration: str
             "id": sid, "kind": "explainer", "visual": "custom", "label": sid, "narration": text,
             "wav": str(wav) if wav else None, "start": round(t, 3), "seconds": round(length, 3),
             "frames": frames, "captions": captions,
-            "page": {"code": shot["code"], "seconds": round(length, 3), "captions": captions},
+            "page": {"code": shot["code"], "seconds": round(length, 3), "captions": captions if burn_captions else []},
         })
         t += length
     plan = {"type": "explainer", "video": str(Path(video).resolve()), "width": int(explain.WIDTH * explain.SCALE),
             "height": int(explain.HEIGHT * explain.SCALE), "voice": voice_name, "voice_speed": voice_speed,
-            "music": music, "seconds": round(t, 2), "scenes": timeline, "input_scenes": [], "warnings": warnings}
+            "music": music, "burn_captions": burn_captions, "seconds": round(t, 2), "scenes": timeline, "input_scenes": [], "warnings": warnings}
 
     # Draw the new shot at a few moments before keeping it, so a broken one is reported now.
     mine = next(s for s in timeline if s["id"] == f"s{number:02d}")

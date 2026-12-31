@@ -1,32 +1,114 @@
 ---
 name: explainer-video
-description: Make a narrated, animated explainer video on any topic (motion graphics, diagrams, maths, captions, music) with the stylecast MCP tools. Use when asked for an explainer, a tutorial video, or a video "like" a motion-graphics reference, without screen footage.
+description: Plan and make a new narrated, animated video without screen footage: an explainer, tutorial, product or app promo, or story, on any topic, with the stylecast MCP tools. Use it also when the user gives a reference video to show the style they like for their own content.
 ---
 
-# Animated explainer video
+# Animated video: explain, promote or tell
 
-You write the storyboard; the tools draw, voice, caption and score it. Animations come ready-made from the
+You write the storyboard; the tools draw, voice, caption and score it. Captions go to a subtitle file, not onto
+the picture. Animations come ready-made from the
 library; you write animation code only when a scene needs a look or movement the library does not have.
-Tools: `save_storyboard` (its description lists every visual and its fields), `preview_scenes`,
+Tools: `propose_plan`, `save_storyboard` (its description lists every visual and its fields), `preview_scenes`, `story_pages`,
 `list_animations`, `get_animation`, `save_animation`, `comic_pages`, `motion_moments`, `preview_shots`, `compare_frames`,
 `start_render`, `render_status`, `check_video`, `review_frames`, `review_timeline`.
 
-## Teach like a very good teacher
+## What you are making
 
-Plan the learning before the pictures.
+A viewer meets this video once, at its speed, and cannot ask what you meant. It works when they always know
+what they are looking at, why it is there and how it follows from what they just saw. This is creative work:
+this skill gives you aims and ways to reason, not a layout. Two videos on different topics should not look
+alike.
 
-- Name the viewer and what they can do afterwards. Write the concept list in dependency order: nothing is used before it has been introduced.
-- Carry one running example (one product, one user question, one failure) through the whole video.
-- For each concept: the problem that forces it, then the intuition, then the mechanism, then the maths or code, then what goes wrong with it in production. Name the term only after the idea is understood.
-- Open each chapter by saying what is still unsolved; close it with a one-line recap. Now and then ask a question, leave a second, and answer it.
-- One new idea per scene. Short spoken sentences. Say what to look at on screen.
-- For engineers, give the number, the default, the symptom and the fix, and check facts against sources.
+## Plan first, get approval, then build
+
+The user is the one who knows whether this is the right story, and changing a plan is far cheaper than
+changing a video. So never call `save_storyboard` or `start_render` before they approve one.
+
+1. **Ask which kind of video they want**, unless they have already said. They experience the two very
+   differently, and the answer changes every scene, so explain both and wait for it before you plan. Naming the
+   other option beside a finished plan is not asking:
+   - **Visual story:** what you hear is acted out. Text on screen only stresses a point. Good for why something
+     matters and for first-time viewers.
+   - **Slides with animation** (PPT style): titles, points and diagrams build up, so reading carries part of
+     the explanation. Good for formulas, comparisons and revision.
+   A reference video may suggest one, but still confirm. Decide the rest yourself. Study a reference first.
+2. Finish the script. Then work out each scene as below.
+3. `propose_plan` with `format` (`visual_story` or `slides`), the rows and still sketches. Sketch the moments
+   that are hardest to show, not the easiest: those are where the user needs to judge you.
+4. Look at the sketches as a stranger would, with the words hidden, before the user does.
+5. Show the user the story in a few lines, the table and the file paths, and stop.
+6. After approval, build what was approved, and say where the video differs from the plan.
+
+## How to work out a scene
+
+- **What should the viewer understand or feel here?** Without this you can only decorate the words.
+- **What are a few different ways to show it?** The first idea is usually the most obvious one.
+- **Which one, and why?** Judge it for this viewer and after what they have just seen. A label asks them to
+  read; something happening lets them understand by watching.
+- **What connects it to the scene before and after?** A viewer who sees one picture replaced by another has to
+  work out the link, and may stop following. Make the link something they can see.
+- **What is the one thing to stress, if any?** A word on screen adds weight to what is being watched. A
+  sentence on screen competes with the voice.
+- **With the sound off, does it still say the same thing?** If not, the picture is only accompanying the voice.
+
+## Two examples of the reasoning
+
+Each shows **one scene** of a video that would have many, each worked out the same way. They show why choices
+were made. Keep the reasons and find your own pictures: your answers come from your viewer, topic and purpose.
+
+### One scene from a video explaining democracy
+
+Voice: "Democracy is government of the people, by the people, for the people. They choose who leads, and they
+can change that choice."
+
+| Voice says | Screen shows | Why |
+|---|---|---|
+| "government of the people" | A group of people gathers | The viewer first meets who this is about |
+| (the phrase ends) | A border draws around the same people: a country | They are the same figures, so the viewer sees that the people are the country |
+| "by the people" | One steps forward; hands go up and down | The leader comes from the group, and the hands show who decides |
+| "for the people" | The leader turns to the group and something improves for them | Shows whom the power is meant to serve |
+| "change that choice" | Hands turn down, the leader rejoins the group, another steps up | The point that matters most, that power can be taken back, is seen happening |
+
+Stressed word: **VOTE**, as the hands go up. It names the action already being watched. Sound off: these people
+are a country, they pick one of their own, and they can replace that person.
+
+### One scene from a video promoting a mobile game (an invented one)
+
+The viewer should not only understand it but want to try it, so the reasoning starts from a feeling.
+Voice: "Build your walls. The tide is coming. One gap is all the sea needs."
+
+| Voice says | Screen shows | Why |
+|---|---|---|
+| "Build your walls" | A finger drags walls around a small village | The viewer sees what they would be doing |
+| "The tide is coming" | Behind the same village the water rises while one side is still open | The threat and the unfinished work are in one picture, so the pressure is felt |
+| "One gap" | The view closes in on the opening; water reaches for it | There is only one thing that matters now |
+| "all the sea needs" | The last piece is held above the gap as the water arrives, and the scene waits | Not showing the outcome makes the viewer want to place it |
+
+Stressed word: none; the gap says it. Sound off: you build, the sea threatens, and it is up to you. A video for
+a real game should show its own footage or art, so people see what they would get.
+
+## Carrying the whole video
+
+- The viewer keeps watching because something is unresolved: a problem, a question, a wish. Know what it is at
+  every point, and what each scene does to it.
+- A question or puzzle you open with is a promise: the viewer waits for its answer. Return to it in the
+  terms you opened with, so they feel it resolve.
+- An explanation is part of the story. If it stops to show a diagram with no tie to what was at stake, the
+  viewer wonders why they are looking at it.
+- What the viewer has already learned to recognise is cheap to use again; every new thing has to be learned.
+- People can only follow what they have been introduced to. Order ideas so nothing is needed before it exists,
+  and name a term once the idea behind it is clear.
+- The eye goes to movement and to the largest, brightest thing. Let those be what the voice is talking about.
+  Stillness or space can be right, when you want something to sink in: know that you chose it.
+- When teaching, understanding often comes from the need, then the idea, then how it works, then where it
+  fails. Change the order when your viewer needs something else.
 
 ## Decide where the look comes from
 
-**No reference video: the library is the default look, and you must use it.** Call `list_animations` first and
-build the video from those animations. Use a typed visual (formula, vectors, hnsw, chunks, table, code, ...)
-where numbers must be computed or exact, and write your own code only where neither can show the idea.
+**No reference video:** start with `list_animations`. The library is tested and cheaper than new code, so use
+it where it shows your idea. Where it only offers something near your idea, write a `custom` scene: the idea
+should not bend to what already exists. A typed visual (formula, vectors, hnsw, chunks, table, code, ...) is
+right where numbers must be computed or exact.
 
 **The user gave a reference video: its style leads.** Study it before planning (at most 5 minutes of it in
 total; ask which part if it is longer):
@@ -45,35 +127,23 @@ Match its motion and feel, never its brand, wording, logos or people. Say what y
 (filmed people, presenters, its music). If the user wants the reference itself recreated shot by shot,
 follow the copy-motion skill instead.
 
-## Choose how each scene is drawn
+## Building the scenes
 
-1. **Show the idea happening** where you can: `{"visual":"animation","name":...,"params":{...},"cues":[...]}`.
-   `get_animation` shows an animation's parameters and an example. Give every parameter your own content.
-2. Tables and card grids (`big-board`, `table`, `cards`) are the weakest scenes: they look like slides. Keep
-   them to about one scene in six, and prefer a picture of the mechanism.
-3. If a new animation is reusable, keep it with `save_animation`, so later videos cost less.
-
-Do not use the same animation more than a few times; change its content, or draw something new. Cue the
-appearances so the picture moves when the words are said, and never leave the screen waiting on an empty
-layout. Check every coded scene with `preview_scenes` and, for movement, `preview_shots`.
-
-## Structure
-- each chapter opens with a short numbered title (`chapter-number-card`);
-- one idea per scene, 10 to 22 seconds of narration (about 25 to 55 words), then move on;
-- never two scenes in a row with the same picture;
-- little text on screen: the voice explains, the picture shows;
-- open with the pain before naming the solution, close with a recap.
+- `{"visual":"animation","name":...,"params":{...},"cues":[...]}` uses a library animation; `get_animation`
+  shows its parameters. Fill every parameter with your own content, or the viewer sees someone else's example.
+- A scene boundary risks a break in the viewer's thread. Use as many or as few scenes as the story needs. When
+  one picture continues into the next scene, begin in the state the last one ended.
+- `cues` are exact phrases of the narration. They make things happen as they are said, which is how the viewer
+  knows the picture and the voice mean the same thing.
+- If a new animation is reusable, keep it with `save_animation`.
+- Traps in coded scenes: text that is `display:none` measures zero (use opacity). If a document is an object
+  whose text is not meant to be read, mark it `data-doc`; never use that to hide text from the check.
 
 ## Writing the script
-- Plan the chapters first, against what the audience must be able to DO afterwards.
-- Every mechanism gets a picture and a worked example with numbers. "Why it works" beats "what it is".
-- Teach trade-offs and failure cases, not only the happy path. Say when not to use a thing.
-- Spoken style: short sentences, plain words. Write symbols as they are said ("cosine of theta",
-  "order log n"), since the voice reads the text literally.
-- `cues` tie each appearing item to the words that introduce it. Use them on scenes with two or more
-  items; each cue is an exact phrase of that scene's narration.
 
-- The voice mispronounces acronyms and symbols (IVF can come out as "if"). In narration, write them as they should be heard ("I V F", "H N S W", "top k"); on screen keep the normal spelling.
+- Write for the ear: short sentences, plain words. The voice reads text literally, so write acronyms and
+  symbols as they are said ("I V F", "top k"); on screen keep the normal spelling.
+- A real example gives the viewer something to picture. "Why it works" is usually worth more than "what it is".
 
 ## Accuracy
 The video will be trusted, so check it before rendering. Verify anything version-specific, numeric or
@@ -82,11 +152,36 @@ otherwise leave the number out. Present figures you choose for illustration as e
 `hnsw` and `chunks` visuals compute their own numbers: make the narration agree with what
 `preview_scenes` shows, not with what you expected.
 
-## Workflow
-1. `save_storyboard` with all scenes. Fix every warning.
-2. `preview_scenes` over ALL scenes (6 at a time). Fix overlaps, tiny or cut text, misleading
-   diagrams, and narration that disagrees with the picture. Save again and re-preview what changed.
-3. `start_render`, then `render_status` until done (about two minutes of work per minute of video).
-4. `check_video`; then `review_timeline` over a few stretches, including a diagram scene.
-5. Report: path, length, chapters, what you verified and how, what you did not, and that a person
-   should listen to the voice and watch once before publishing.
+## Build, then review and correct yourself
+
+You know what you meant, so your own picture will look clear to you. Review as someone who does not, over the
+whole video: a few frames miss most faults. Changing one moment can move or break others, and faults hide
+where you did not look, so after your last render read all of it again, not only what you changed.
+
+1. `save_storyboard`, then `preview_scenes` and `story_pages` (each frame has its spoken words underneath).
+   Mistakes are cheap to fix here.
+2. `start_render`, then `render_status` until done (a few minutes of work per minute of video).
+3. `comic_pages(final.mp4, fps=3, words=true)`, every page to the end (10 seconds a page). Ask of each moment
+   what you asked when planning: is this what is being said, does it follow from the frame before, would a
+   stranger know what it is? Also look for overlaps, cut or tiny text and blank frames. Use fps=10 where
+   something moves.
+4. `check_video`, and `review_timeline` over a few stretches. Measured findings (still, empty, wordy, unread
+   pages) are places to look, not verdicts. Fix them, or keep one on purpose and say why. Read unread pages.
+5. You cannot forget what you meant, but a fresh pair of eyes never knew it. So if you can start a subagent,
+   do this before reporting: give it only frames, no script or words. Ask it to retell the story and say
+   where it lost the thread or did not know why something appeared.
+6. Correct what you and it found. Ask why it failed before redrawing: often the idea is wrong, not the
+   drawing, and another of your options works. Then render and check again, including with a fresh subagent.
+7. Report: path, length, what you verified and how, what is still weak after you tried to fix it, what you did
+   not check, and that a person should listen to the voice and watch once. "Looks fine" without the pages read
+   is not a review.
+
+## When the user comes back with feedback
+
+A comment usually names a symptom: "this part is boring", "too much text". Work out what the viewer failed to
+understand or feel there before changing anything, because doing only the literal fix can leave the cause in
+place. What they did not mention they have already watched and let stand, so keep it: a redesign they did not
+ask for takes away something that worked. A scene is also not alone. Changing it can break how the one before
+hands over to it and it to the next, or move the timing, so review the new render whole, as before. If the
+fix changes the story or the script, that is a new plan: show it and wait for approval. Then say what you
+changed, what you left alone and why.

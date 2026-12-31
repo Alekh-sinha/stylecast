@@ -5,7 +5,7 @@
 ![A video about RAG made with stylecast](docs/demo.gif)
 
 A Claude Code plugin. You give it a topic, and optionally a video whose style you like. You get a
-narrated, captioned, animated explainer. It can also turn a silent screen recording into a narrated demo.
+narrated, animated explainer with subtitles. It can also turn a silent screen recording into a narrated demo.
 
 ## How it works
 
@@ -17,14 +17,52 @@ A coding agent cannot watch a video. Given a few scattered screenshots, it can t
 ### The idea: read the video like a comic
 
 A model can read pictures in order. So the video is cut into frames, and the frames are laid out on
-pages, left to right and top to bottom, each stamped with its time, 30 to a page.
+pages, left to right and top to bottom, each stamped with its time, 30 to a page. Under each frame are
+the words the voice says at that moment.
 
-This is one real page: 3 seconds of video at 10 frames per second. Read it like a comic and you can see
-the first card grow and light up, its description fade in, and dots flow along the line.
+This is one real page from a promo made with the plugin: 10 seconds at 3 frames per second. Read it like
+a comic. The pictures show what moves, and the words show whether it moves when the voice says it.
 
-![One comic page: 30 frames covering 3 seconds](docs/comic-page.jpg)
+![One comic page: 30 frames covering 10 seconds, with the spoken words under each](docs/comic-page.jpg)
 
-### Two readings, then code
+The agent reads a reference video this way, and reviews its own video this way.
+
+### Teach the reasoning, not a layout
+
+Fixed rules such as "title on top, three cards below" make every video look the same. So the skills explain
+why a choice works and leave the choice to the agent. For each scene it asks:
+
+- What should the viewer understand or feel here?
+- What are several ways to show that, and which fits best, and why?
+- How does this scene grow out of the one before and lead into the next?
+- With the sound off, does the picture still say it?
+
+The skill works through two examples, each marked as one scene of a video that would have many. The same
+questions guide the review: the agent looks at its own frames as someone who has not read the script, and
+corrects what does not come across.
+
+### Plan first, you approve
+
+For a new video the agent asks whether you want a visual story or animated slides, then shows what will be
+said and what will be on screen, scene by scene. Nothing is built until you approve. After delivery, give
+feedback in your own words; if the fix changes the story, you see the new plan first.
+
+```mermaid
+flowchart TD
+    A[Topic, and a reference if you have one] --> B[Agent asks: visual story or slides]
+    B --> C["Plan: voice and picture, scene by scene"]
+    C -->|you ask for changes| C
+    C -->|you approve| D[Voice, animation, render]
+    D --> E["Review comic pages: does it come across?"]
+    E -->|no| D
+    E -->|yes| F[You watch and give feedback]
+    F -->|small fix| D
+    F -->|story or script changes| C
+```
+
+### Copying a reference's motion
+
+When you ask to recreate a reference itself, the agent reads it twice and compares:
 
 ```mermaid
 flowchart TD
@@ -33,7 +71,7 @@ flowchart TD
     C --> D[Agent writes each animation as code]
     D --> E[Compare reference and result frame by frame]
     E -->|something differs| D
-    E -->|close enough| F[Add voice, captions and music, then render]
+    E -->|close enough| F[Add voice and music, then render]
 ```
 
 1. **Story pass.** What appears, in what order, which colours and layouts, how long each shot lasts.
@@ -50,7 +88,7 @@ Writing animation costs money every time, so the plugin ships with 16 ready-made
 
 | Your situation | What the agent does |
 |---|---|
-| No reference video | Builds the video from the library |
+| No reference video | Uses the library, and writes new code where the idea needs it |
 | The reference moves like a library animation | Reuses it with your content |
 | It is close but different | Takes the library code and adapts it |
 | Nothing like it | Writes a new animation |
@@ -59,11 +97,12 @@ A good new animation can be saved and reused in later videos.
 
 ### From topic to finished video
 
-1. **Plan the lesson:** which concepts, in which order, with one running example.
+1. **Plan and approve:** the story, scene by scene, as above.
 2. **Storyboard:** each scene gets narration, a picture and cue phrases.
-3. **Voice:** speech is generated on your computer, and items appear as their words are spoken.
+3. **Voice:** speech is generated on your computer, and items appear as their words are spoken. Captions are
+   saved as a subtitle file beside the video.
 4. **Render:** a headless browser draws every frame at an exact time, at 1080p and 30 frames a second.
-5. **Check:** the video is transcribed and compared with the script, and the agent looks at frames.
+5. **Check:** the video is transcribed and compared with the script, and the agent reads its comic pages.
 
 The skills tell the agent how to do these steps. A bundled MCP server does the video work.
 

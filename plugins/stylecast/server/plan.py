@@ -46,6 +46,17 @@ def _fill(sentence: str, width: int) -> list[str]:
     return lines + [line] if line else lines
 
 
+def write_srt(plan: dict, path: Path) -> None:
+    """Captions as a subtitle file beside the video, so they can be switched on instead of covering it."""
+    def stamp(t: float) -> str:
+        ms = round(t * 1000)
+        return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+
+    lines = [(s["start"] + c["start"], s["start"] + c["end"], c["text"]) for s in plan["scenes"] for c in s["captions"]]
+    path.write_text("".join(f"{i}\n{stamp(a)} --> {stamp(b)}\n{text}\n\n" for i, (a, b, text) in enumerate(lines, 1)),
+                    encoding="utf-8")
+
+
 def captions_for(text: str, heard: list[dict], start: float, seconds: float) -> list[dict]:
     """Split a line into short captions, each appearing when its first word is spoken."""
     chunks: list[str] = []
@@ -98,7 +109,8 @@ def _source(scene: dict, video: str, info: dict, known: dict) -> tuple[str, dict
     return path, known[path]
 
 
-def build(video: str, info: dict, scenes: list[dict], voice_name: str, voice_speed: float) -> dict:
+def build(video: str, info: dict, scenes: list[dict], voice_name: str, voice_speed: float,
+          burn_captions: bool = False) -> dict:
     """Validate scenes, synthesise narration and lay everything on the output timeline."""
     if voice_name not in voice.voices():
         raise ValueError(f"voice must be one of {voice.voices()}")
@@ -152,7 +164,7 @@ def build(video: str, info: dict, scenes: list[dict], voice_name: str, voice_spe
 
     plan = {
         "video": str(Path(video).resolve()), "width": info["width"], "height": info["height"],
-        "voice": voice_name, "voice_speed": voice_speed,
+        "voice": voice_name, "voice_speed": voice_speed, "burn_captions": burn_captions,
         "seconds": round(t, 2), "scenes": timeline, "input_scenes": scenes, "warnings": warnings,
     }
     (out_dir / "plan.json").write_text(json.dumps(plan, indent=2))
