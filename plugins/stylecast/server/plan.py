@@ -110,7 +110,7 @@ def _source(scene: dict, video: str, info: dict, known: dict) -> tuple[str, dict
 
 
 def build(video: str, info: dict, scenes: list[dict], voice_name: str, voice_speed: float,
-          burn_captions: bool = False) -> dict:
+          burn_captions: bool = False, pronounce: dict[str, str] | None = None) -> dict:
     """Validate scenes, synthesise narration and lay everything on the output timeline."""
     if voice_name not in voice.voices():
         raise ValueError(f"voice must be one of {voice.voices()}")
@@ -125,7 +125,7 @@ def build(video: str, info: dict, scenes: list[dict], voice_name: str, voice_spe
         text = (scene.get("narration") or "").strip()
         wav, spoken = (None, 0.0)
         if text:
-            wav, spoken = voice.speak(text, voice_name, voice_speed, out_dir / "voice")
+            wav, spoken = voice.speak(text, voice_name, voice_speed, out_dir / "voice", pronounce)
         seconds = max(spoken + LEAD + TAIL if text else 0.0, float(scene.get("min_seconds", 2.0)))
         frames = math.ceil(seconds * FPS)
         seconds = frames / FPS
@@ -165,6 +165,7 @@ def build(video: str, info: dict, scenes: list[dict], voice_name: str, voice_spe
     plan = {
         "video": str(Path(video).resolve()), "width": info["width"], "height": info["height"],
         "voice": voice_name, "voice_speed": voice_speed, "burn_captions": burn_captions,
+        "pronounce": pronounce or {},
         "seconds": round(t, 2), "scenes": timeline, "input_scenes": scenes, "warnings": warnings,
     }
     (out_dir / "plan.json").write_text(json.dumps(plan, indent=2))

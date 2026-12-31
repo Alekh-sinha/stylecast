@@ -6,6 +6,7 @@ import difflib
 import hashlib
 import json
 import os
+import re
 import subprocess
 import urllib.request
 from pathlib import Path
@@ -39,11 +40,31 @@ def _download(name: str) -> Path:
     return target
 
 
-def speak(text: str, voice: str, speed: float, out_dir: Path) -> tuple[Path, float]:
-    """Return (wav path, seconds). Cached, so only changed lines are synthesised again."""
+def said(text: str, pronounce: dict[str, str] | None) -> list[str]:
+    """How each written word of `text` is spoken. `pronounce` maps a written word to its spoken form."""
+    for written, spoken in (pronounce or {}).items():
+        if not re.fullmatch(r"\S*\w\S*", written) or not isinstance(spoken, str) or not re.search(r"\w", spoken):
+            raise ValueError(f"pronounce: {written!r} must be one written word and its spoken form some words")
+    if not pronounce:
+        return text.split()
+    # Longest first, so "HNSW-PQ" wins over "HNSW". Case matters: "IT" is not "it".
+    keys = "|".join(re.escape(k) for k in sorted(pronounce, key=len, reverse=True))
+    whole = re.compile(rf"(?<!\w)(?:{keys})(?!\w)")
+    return [whole.sub(lambda m: pronounce[m[0]], word) for word in text.split()]
+
+
+def speak(text: str, voice: str, speed: float, out_dir: Path,
+          pronounce: dict[str, str] | None = None) -> tuple[Path, float]:
+    """Return (wav path, seconds). Cached, so only changed lines are synthesised again.
+
+    `text` is as it should be read on screen; word timings are kept for its words, however they are spoken.
+    """
     global _tts
     out_dir.mkdir(parents=True, exist_ok=True)
-    key = hashlib.sha1(f"{next(iter(MODEL_FILES))}|{voice}|{speed}|{text}".encode()).hexdigest()[:16]
+    forms = said(text, pronounce)
+    spoken = text if forms == text.split() else " ".join(forms)
+    stamp = f"{next(iter(MODEL_FILES))}|{voice}|{speed}|{text}" + (f"|{spoken}" if spoken != text else "")
+    key = hashlib.sha1(stamp.encode()).hexdigest()[:16]
     wav = out_dir / f"{key}.wav"
     if not wav.exists():
         if _tts is None:
@@ -51,17 +72,17 @@ def speak(text: str, voice: str, speed: float, out_dir: Path) -> tuple[Path, flo
 
             model, voices = (_download(n) for n in MODEL_FILES)
             _tts = Kokoro(str(model), str(voices))
-        samples, rate, sounds = _tts.create_timed(text, voice=voice, speed=speed, lang="en-us")
+        samples, rate, sounds = _tts.create_timed(spoken, voice=voice, speed=speed, lang="en-us")
         sf.write(wav, samples, rate)
-        timed = _word_times(text, sounds)
+        timed = _word_times(text.split(), forms, sounds)
         if timed:  # otherwise words() listens to the file instead
             wav.with_suffix(".words.json").write_text(json.dumps(timed))
     info = sf.info(str(wav))
     return wav, info.frames / info.samplerate
 
 
-def _word_times(text: str, sounds: list) -> list[dict]:
-    """When each word of the script is spoken, from the voice model's own sound timings."""
+def _word_times(words: list[str], forms: list[str], sounds: list) -> list[dict]:
+    """When each written word is spoken, from the voice model's own sound timings. `forms` is how each is said."""
     def letters(symbols: str) -> list[int]:
         return [i for i, c in enumerate(symbols) if c.isalpha() and c not in "ˈˌː"]
 
@@ -70,9 +91,9 @@ def _word_times(text: str, sounds: list) -> list[dict]:
     heard = "".join(s.phoneme[:1] for s in sounds)
     keep = letters(heard)
     spoken, sounds = "".join(heard[i] for i in keep), [sounds[i] for i in keep]
-    words, script, firsts = text.split(), "", []
-    for word in words:
-        own = _tts.tokenizer.phonemize(word, "en-us")
+    script, firsts = "", []
+    for form in forms:
+        own = _tts.tokenizer.phonemize(form, "en-us")
         firsts.append(len(script))
         script += "".join(own[i] for i in letters(own))
     if not script or not spoken:

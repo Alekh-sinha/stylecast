@@ -255,7 +255,7 @@ def _build_scene(number: int, raw: dict, heard: list[dict], spoken: float, secon
 
 
 def build(video: str, scenes: list[dict], voice_name: str, voice_speed: float, music: bool,
-          burn_captions: bool = False) -> dict:
+          burn_captions: bool = False, pronounce: dict[str, str] | None = None) -> dict:
     """Narrate every scene, work out all timings and check that each layout fits."""
     if voice_name not in voice.voices():
         raise ValueError(f"voice must be one of {voice.voices()}")
@@ -268,7 +268,7 @@ def build(video: str, scenes: list[dict], voice_name: str, voice_speed: float, m
         text = (raw.get("narration") or "").strip()
         wav, spoken = (None, 0.0)
         if text:
-            wav, spoken = voice.speak(text, voice_name, voice_speed, out_dir / "voice")
+            wav, spoken = voice.speak(text, voice_name, voice_speed, out_dir / "voice", pronounce)
         seconds = max(spoken + LEAD + TAIL if text else 0.0, float(raw.get("min_seconds", 3.0)))
         frames = math.ceil(seconds * FPS)
         seconds = frames / FPS
@@ -322,7 +322,7 @@ def build(video: str, scenes: list[dict], voice_name: str, voice_speed: float, m
 
     plan = {"type": "explainer", "video": str(Path(video).resolve()), "width": int(WIDTH * SCALE),
             "height": int(HEIGHT * SCALE), "voice": voice_name, "voice_speed": voice_speed, "music": music,
-            "burn_captions": burn_captions, "seconds": round(t, 2), "scenes": timeline, "input_scenes": scenes, "warnings": warnings}
+            "burn_captions": burn_captions, "pronounce": pronounce or {}, "seconds": round(t, 2), "scenes": timeline, "input_scenes": scenes, "warnings": warnings}
     (out_dir / "plan.json").write_text(json.dumps(plan, indent=2))
     rows = ["# Storyboard", "", f"Length: {t / 60:.1f} minutes. Voice: {voice_name}.", ""]
     for s in timeline:

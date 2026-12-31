@@ -109,7 +109,8 @@ def motion_moments(video: str, start: float, end: float | None, length: float = 
 
 
 def save_shot(video: str, number: int, seconds: float, code: str, narration: str,
-              voice_name: str, voice_speed: float, music: bool, burn_captions: bool = False) -> dict:
+              voice_name: str, voice_speed: float, music: bool, burn_captions: bool = False,
+              pronounce: dict[str, str] | None = None) -> dict:
     """Store one hand-written shot and rebuild the plan from all of them."""
     if not 1 <= number <= 200 or not 0.3 <= seconds <= 30:
         raise ValueError("number is 1..200 and seconds 0.3..30")
@@ -122,14 +123,15 @@ def save_shot(video: str, number: int, seconds: float, code: str, narration: str
     shots = json.loads(store.read_text()) if store.exists() else {}
     if number > 1 and str(number - 1) not in shots:
         raise ValueError(f"Save shot {number - 1} first")
-    shots[str(number)] = {"seconds": seconds, "code": code, "narration": narration.strip()}
+    shots[str(number)] = {"seconds": seconds, "code": code, "narration": narration.strip(),
+                         "pronounce": pronounce or {}}
 
     timeline, t, warnings = [], 0.0, []
     for n in sorted(shots, key=int):
         shot, sid = shots[n], f"s{int(n):02d}"
         text, wav, spoken = shot["narration"], None, 0.0
         if text:
-            wav, spoken = voice.speak(text, voice_name, voice_speed, out_dir / "voice")
+            wav, spoken = voice.speak(text, voice_name, voice_speed, out_dir / "voice", shot.get("pronounce"))
         length = shot["seconds"]
         if text and spoken + LEAD + TAIL > length:
             length = spoken + LEAD + TAIL
