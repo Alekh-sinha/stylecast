@@ -141,8 +141,10 @@ follow the copy-motion skill instead.
 
 ## Writing the script
 
-- Write for the ear: short sentences, plain words. The voice reads text literally, so write acronyms and
-  symbols as they are said ("I V F", "top k"); on screen keep the normal spelling.
+- Write for the ear: short sentences, plain words. Use normal spelling ("API", "ef_search"): the
+  narration is also the captions. The voice already spells out most acronyms, API and SQL included. For one it
+  misreads (IVF, AWS as words), give the spoken form in `pronounce`, {"AWS": "A-W-S"}, and keep the spelling. Join
+  the letters with hyphens: in "A W S" the A is read as the article, "uh".
 - A real example gives the viewer something to picture. "Why it works" is usually worth more than "what it is".
 
 ## Accuracy

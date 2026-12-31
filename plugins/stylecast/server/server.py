@@ -93,7 +93,7 @@ def view_frames(video: str, start: float = 0, end: float | None = None, count: i
 
 @tool()
 def save_plan(video: str, scenes: list[dict], voice_name: str = "af_heart", voice_speed: float = 1.0,
-              burn_captions: bool = False) -> dict:
+              burn_captions: bool = False, pronounce: dict[str, str] | None = None) -> dict:
     """Save the edit plan, generate the narration and return timings. Also writes storyboard.md.
 
     Each scene is either
@@ -105,9 +105,10 @@ def save_plan(video: str, scenes: list[dict], voice_name: str = "af_heart", voic
     the main one, or a full path). Its times and boxes then refer to that recording.
     Only source times and narration/title are required. Boxes are in source pixels.
     Scene length follows the narration; the source range is sped up to fit, or its last frame held.
+    `pronounce` fixes words the voice misreads, e.g. {"nginx": "engine x"}; see save_storyboard.
     Set source_end equal to source_start for a still. Scenes can be in any order.
     """
-    p = planning.build(video, _probe(video), scenes, voice_name, voice_speed, burn_captions)
+    p = planning.build(video, _probe(video), scenes, voice_name, voice_speed, burn_captions, pronounce)
     return {
         "total_seconds": p["seconds"],
         "scenes": [{"id": s["id"], "start": s["start"], "seconds": s["seconds"], "speed": s.get("speed")}
@@ -121,7 +122,7 @@ def save_plan(video: str, scenes: list[dict], voice_name: str = "af_heart", voic
 def get_plan(video: str) -> dict:
     """The saved scenes (as you gave them) with voice settings and total length."""
     p = planning.load_plan(video)
-    return {k: p[k] for k in ("input_scenes", "voice", "voice_speed", "seconds", "warnings")}
+    return {k: p[k] for k in ("input_scenes", "voice", "voice_speed", "pronounce", "seconds", "warnings") if k in p}
 
 
 @tool(structured_output=False)
@@ -142,7 +143,8 @@ def propose_plan(video: str, format: str, style: str, rows: list[dict], sketches
 
 @tool()
 def save_storyboard(video: str, scenes: list[dict], voice_name: str = "af_heart", voice_speed: float = 1.05,
-                    music: bool = True, burn_captions: bool = False) -> dict:
+                    music: bool = True, burn_captions: bool = False,
+                    pronounce: dict[str, str] | None = None) -> dict:
     """Define an animated explainer video. `video` is the name to create, e.g. /work/topic.mp4
     (output goes to /work/topic_edit/final.mp4). Calling again replaces the storyboard; unchanged
     narration is not re-voiced.
@@ -151,6 +153,10 @@ def save_storyboard(video: str, scenes: list[dict], voice_name: str = "af_heart"
     (small section tag), "takeaway" (one-line pill shown late in the scene), "theme"
     (violet|blue|green|pink|amber|dark; carries on to later scenes), "cues" (list of exact
     narration phrases, one per appearing thing, in order; null to skip one)}.
+    Write narration as it should read in the captions ("API", "ef_search"). `pronounce` says how the voice
+    should speak a word it would misread, for the whole video: {"ef_search": "E-F search", "AWS": "A-W-S"} (hyphens, as a
+    lone A is read "uh"). Keys are single words and case matters. Captions, cues and the pages you review keep
+    the written form.
     In headline and text, *word* is shown in the accent colour.
     Captions are written to final.srt beside the video; burn_captions=True also draws them on the picture.
     Each scene dissolves out of the last frame of the one before ("transition": "cut" to stop that).
@@ -181,7 +187,7 @@ def save_storyboard(video: str, scenes: list[dict], voice_name: str = "af_heart"
     icons: search database doc brain bolt shield graph tree warning check clock money chat code
         filter layers target gear lock split user
     """
-    p = explain.build(video, scenes, voice_name, voice_speed, music, burn_captions)
+    p = explain.build(video, scenes, voice_name, voice_speed, music, burn_captions, pronounce)
     return {"scenes": len(p["scenes"]), "minutes": round(p["seconds"] / 60, 1), "warnings": p["warnings"],
             "storyboard": str(planning.project_dir(video) / "storyboard.md")}
 
@@ -253,7 +259,7 @@ def motion_moments(video: str, start: float = 0, end: float | None = None, lengt
 @tool()
 def save_shot(video: str, number: int, seconds: float, code: str, narration: str = "",
               voice_name: str = "af_heart", voice_speed: float = 1.05, music: bool = True,
-              burn_captions: bool = False) -> dict:
+              burn_captions: bool = False, pronounce: dict[str, str] | None = None) -> dict:
     """Write one animated shot yourself. `video` is the name to create (output in <name>_edit/final.mp4).
 
     Shots play in number order; save 1 first. Saving a number again replaces that shot.
@@ -264,9 +270,10 @@ def save_shot(video: str, number: int, seconds: float, code: str, narration: str
     Helpers: clamp, lerp, tween(t, start, duration, ease.out), ease.{linear,in,out,inOut,back,spring},
     random(seed). Font: Poppins 400-800. No network. window.PREV is an image of the previous shot's
     last frame (or null), for transitions out of it. `narration` is optional spoken text; its captions go to
-    final.srt (burn_captions=True also draws them).
+    final.srt (burn_captions=True also draws them). `pronounce` is as in save_storyboard, for this shot.
     """
-    return shots.save_shot(video, number, seconds, code, narration, voice_name, voice_speed, music, burn_captions)
+    return shots.save_shot(video, number, seconds, code, narration, voice_name, voice_speed, music, burn_captions,
+                           pronounce)
 
 
 @tool(structured_output=False)

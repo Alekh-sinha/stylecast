@@ -136,7 +136,8 @@ Claude Sonnet 5.6 at API list prices, one run each, so treat them as examples:
 - A similar style, not the same quality as a studio. Detail, depth and 3D are simpler.
 - Do not copy another brand, logo, wording or artwork. Use a reference for motion and feel, and check you
   have the right to publish anything closely modelled on it.
-- One English synthetic voice family. It can mispronounce acronyms; listen before publishing.
+- One English synthetic voice family. It can mispronounce acronyms; listen before publishing, and ask the agent to
+  correct a word with `pronounce` (the captions keep the normal spelling).
 - The automatic check does not hear tone or judge facts. Watch the whole video once.
 - Developed and tested on Linux (WSL2). macOS and Windows are untested.
 
